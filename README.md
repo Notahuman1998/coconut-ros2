@@ -109,6 +109,8 @@ That runs every test in the container (`colcon test` runs the same suite). Witho
 - **micro-ROS on the ESP32-S3**, so the robot speaks ROS 2 itself
 - The robot's IMU (tilt) as a ROS topic
 
+📓 How it got built, day by day (what broke, what I learned): [LOG.md](LOG.md)
+
 ## 📄 License
 
 Apache-2.0, see [LICENSE.md](LICENSE.md). Except Oreo's printed parts in [`meshes/oreo/`](meshes/oreo/): CERN-OHL-S-2.0, see [meshes/oreo/README.md](meshes/oreo/README.md).
