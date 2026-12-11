@@ -1,0 +1,15 @@
+# Start:   docker compose up -d          then open http://127.0.0.1:6080/
+# Stop:    docker compose down
+services:
+  coconut:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: coconut-ros2:jazzy
+    ports:
+      - "6080:80"          # browser desktop (noVNC)
+    shm_size: 512m
+    security_opt:
+      - seccomp=unconfined # needed by some GUI apps on Docker Desktop for Mac
+    volumes:
+      - .:/ws/src/coconut_ros2

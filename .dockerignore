@@ -1,0 +1,3 @@
+# Allowlist: the image only needs the Dockerfile folder. The package is mounted, not copied.
+*
+!docker/
