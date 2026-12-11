@@ -1,6 +1,6 @@
 # Coconut in ROS 2, stage 1: design
 
-Date: 2026-12-11 · Status: draft, waiting for approval
+Date: 2026-12-11 · Status: approved and built (stage 1 is on `main`)
 
 ## Why
 

@@ -10,6 +10,7 @@ Use it to try the bridge without hardware:
 No ROS imports, stdlib only. Differences from the real robot: angles change at once
 (the robot glides, at least 250 ms per move), and there is no idle power-off.
 """
+from __future__ import annotations   # `float | None` on Python 3.9 too
 import argparse
 import json
 import math

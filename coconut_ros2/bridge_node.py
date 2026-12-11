@@ -13,6 +13,7 @@ import http.client
 import urllib.request
 
 import rclpy
+from rcl_interfaces.msg import ParameterDescriptor
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
@@ -29,10 +30,10 @@ class CoconutBridge(Node):
     def __init__(self, **kwargs):
         super().__init__('coconut_bridge', **kwargs)
         self.robot_url = self.declare_parameter('robot_url', 'http://192.168.4.1').value.rstrip('/')
-        poll_hz = self.declare_parameter('poll_hz', 10.0).value
-        self.timeout_s = self.declare_parameter('timeout_s', 1.0).value
-        command_hz = self.declare_parameter('command_hz', 5.0).value
-        self.zero_offsets_deg = list(self.declare_parameter('zero_offsets_deg', [0.0] * 8).value)
+        poll_hz = self._positive('poll_hz', 10.0)
+        self.timeout_s = self._positive('timeout_s', 1.0)
+        command_hz = self._positive('command_hz', 5.0)
+        self.zero_offsets_deg = [float(z) for z in self._number_param('zero_offsets_deg', [0.0] * 8)]
         if len(self.zero_offsets_deg) != 8:
             raise ValueError('zero_offsets_deg needs 8 values (R1 R2 L1 L2 R4 R3 L3 L4)')
 
@@ -45,6 +46,16 @@ class CoconutBridge(Node):
         self.create_timer(1.0 / poll_hz, self.poll_once)
         self.create_timer(1.0 / command_hz, self.send_pending)
         self.get_logger().info(f'Coconut bridge: reading {self.robot_url} at {poll_hz:g} Hz')
+
+    def _number_param(self, name, default):
+        """Declare a number setting that also accepts whole numbers (10 as well as 10.0)."""
+        return self.declare_parameter(name, default, ParameterDescriptor(dynamic_typing=True)).value
+
+    def _positive(self, name: str, default: float) -> float:
+        value = float(self._number_param(name, default))
+        if not value > 0:
+            raise ValueError(f'{name} must be above 0, got {value:g}')
+        return value
 
     def _get(self, path: str) -> bytes:
         with urllib.request.urlopen(self.robot_url + path, timeout=self.timeout_s) as reply:

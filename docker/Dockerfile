@@ -1,5 +1,7 @@
 # ROS 2 Jazzy desktop in a browser tab (noVNC), on Apple Silicon (arm64) or a PC (amd64).
-FROM tiryoh/ros2-desktop-vnc:jazzy
+# Pinned to the image this repo was built and tested on (2026-12-06, amd64 + arm64).
+# To update: docker buildx imagetools inspect tiryoh/ros2-desktop-vnc:jazzy, then retest.
+FROM tiryoh/ros2-desktop-vnc:jazzy@sha256:feff11fe938fd963919e2f722ab747812f59e81b36223bb781eda69bc3305cb4
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \

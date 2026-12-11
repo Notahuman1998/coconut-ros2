@@ -17,4 +17,10 @@ install(
   DESTINATION lib/${PROJECT_NAME}
 )
 
+if(BUILD_TESTING)
+  # `colcon test` runs the same pytest suite as `make test`
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(coconut_ros2_tests test TIMEOUT 120)
+endif()
+
 ament_package()

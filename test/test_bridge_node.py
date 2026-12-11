@@ -176,6 +176,22 @@ def test_robot_offline_does_not_raise_and_recovers():
         bridge.destroy_node()
 
 
+def test_robot_offline_publishes_nothing():
+    """No reply means no /joint_states message: RViz keeps the last pose, it never gets zeros."""
+    bridge = make_bridge(f'http://127.0.0.1:{free_port()}')
+    listener = rclpy.create_node('listener_offline')
+    got = []
+    listener.create_subscription(JointState, '/joint_states', got.append, 10)
+    try:
+        assert spin_until([bridge, listener], lambda: bridge.count_subscribers('/joint_states') > 0)
+        assert bridge.poll_once() is False
+        spin_until([bridge, listener], lambda: got, timeout=0.5)
+        assert got == []
+    finally:
+        listener.destroy_node()
+        bridge.destroy_node()
+
+
 def test_command_before_the_first_pose_sends_nothing(fake):
     """Drive mode starting while the robot's first reply is still on its way must not move it."""
     robot, url = fake
@@ -232,3 +248,26 @@ def test_bad_reply_does_not_raise():
         bridge.destroy_node()
         httpd.shutdown()
         httpd.server_close()
+
+
+@pytest.mark.parametrize('name', ['poll_hz', 'command_hz', 'timeout_s'])
+def test_rate_or_timeout_of_zero_is_a_clear_error(name):
+    with pytest.raises(ValueError, match=name):
+        CoconutBridge(parameter_overrides=[Parameter(name, value=0.0)])
+
+
+def test_whole_numbers_in_settings_are_accepted(fake):
+    """`poll_hz: 10` or `zero_offsets_deg: [0, 0, ...]` in the yaml must not stop the node."""
+    _, url = fake
+    bridge = CoconutBridge(parameter_overrides=[
+        Parameter('robot_url', value=url),
+        Parameter('poll_hz', value=1),
+        Parameter('command_hz', value=1),
+        Parameter('timeout_s', value=1),
+        Parameter('zero_offsets_deg', value=[0, 0, 0, 0, 0, 0, 0, 0]),
+    ])
+    try:
+        assert bridge.timeout_s == 1.0
+        assert bridge.poll_once() is True
+    finally:
+        bridge.destroy_node()

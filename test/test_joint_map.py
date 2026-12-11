@@ -97,3 +97,17 @@ def test_pose_query_stand():
 def test_command_too_big_to_be_an_angle_is_ignored(huge):
     """degrees(1e308) is infinity: it must be skipped like NaN, not crash the node."""
     assert command_to_deg(['R1'], [huge], STAND) == STAND
+
+
+def test_slider_zeros_without_offsets_are_the_stand_pose_in_radians():
+    from coconut_ros2.joint_map import slider_zeros
+    assert slider_zeros() == pytest.approx(dict(zip(CHANNEL_NAMES, [math.radians(a) for a in STAND])))
+
+
+def test_sliders_at_their_start_command_exactly_stand_with_offsets():
+    """With calibration offsets set, sliders left where they start must still mean 'stand',
+    or starting drive mode would move the robot by the offsets."""
+    from coconut_ros2.joint_map import slider_zeros
+    offsets = [5.0, -3.0, 0.0, 2.0, 0.0, -4.0, 0.0, 1.0]
+    zeros = slider_zeros(offsets)
+    assert command_to_deg(list(zeros), list(zeros.values()), STAND, offsets) == STAND

@@ -68,6 +68,12 @@ def command_to_deg(names: Sequence[str], positions: Sequence[float],
     return clamp_deg(target)
 
 
+def slider_zeros(zero_offsets_deg: Sequence[float] = NO_OFFSETS) -> dict:
+    """Where joint_state_publisher_gui's sliders start (its `zeros`): the stand pose in joint
+    radians, so sliders left where they start command exactly the stand pose."""
+    return dict(zip(CHANNEL_NAMES, deg_to_rad(STAND_POSE_DEG, zero_offsets_deg)))
+
+
 def pose_query(pose_deg: Sequence[int]) -> str:
     """Query string for GET /api/studio/pose, e.g. 'a=135,45,45,135,0,180,0,180'."""
     return 'a=' + ','.join(str(int(a)) for a in pose_deg)

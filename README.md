@@ -40,7 +40,7 @@ Coconut appears in RViz and trots, moved by the fake robot. Press `Ctrl+C` to st
 | `make fake` | Model moved by the fake robot |
 | `make robot` | Model follows the **real** Coconut |
 | `make drive` | Sliders move the **real** Coconut |
-| `make test` | All 59 tests, inside the container |
+| `make test` | All the tests, inside the container |
 | `make shell` | A terminal inside the container |
 | `make down` | Stop the container |
 
@@ -90,6 +90,7 @@ GET /api/studio/pose  ◀── ≤5 Hz ──  coconut_bridge ◀── /coconu
 
 - **The angles are the ones the robot was told to go to, not measured.** Coconut's MG90S servos can't report their position.
 - **After 30 s idle the robot cuts servo power** and slumps, but it still reports its last angles. So RViz keeps showing it standing.
+- **After 15 min idle the robot goes into deep sleep** and stops answering: RViz freezes and the bridge warns. Press its RST button to wake it. Moving it resets the timer; just watching does not.
 - **Feet sent through the pose API lift at most 165°** (the robot's own guard), even if a slider goes further.
 - **In drive mode, don't press `Randomize`** in the slider window: it sends a random pose to the real robot. `Center` is safe: it puts the sliders back to the stand pose.
 - **The browser desktop opens only on this computer** (`127.0.0.1`). The image fills in its VNC password by itself, so don't publish port 6080 to a network.
@@ -100,7 +101,7 @@ GET /api/studio/pose  ◀── ≤5 Hz ──  coconut_bridge ◀── /coconu
 make test
 ```
 
-That runs 59 tests in the container. Without Docker, `python3 -m pytest test/` runs the 35 that need no ROS. The model tests also run forward kinematics: in the stand pose, all four feet must sit at the same height in the four corners, and each joint must move its foot the right way.
+That runs every test in the container (`colcon test` runs the same suite). Without Docker, `python3 -m pytest test/` runs the ones that need no ROS (Python 3.9 or newer). The model tests also run forward kinematics: in the stand pose, all four feet must sit at the same height in the four corners, and each joint must move its foot the right way.
 
 ## 🛣️ Next
 

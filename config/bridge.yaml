@@ -7,5 +7,4 @@ coconut_bridge:
     command_hz: 5.0    # at most this many poses per second are sent to the robot
     # Calibration, in servo degrees, channel order R1 R2 L1 L2 R4 R3 L3 L4.
     # If one leg in RViz is always off by a few degrees, put the difference here.
-    # Write them as floats (0.0, not 0).
     zero_offsets_deg: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
