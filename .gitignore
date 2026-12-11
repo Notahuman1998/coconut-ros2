@@ -7,3 +7,6 @@ log/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# /record-move recordings (GIFs, videos, reports)
+.record-move/
