@@ -29,9 +29,10 @@
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="coconut">
 
-  <material name="coconut_charcoal"><color rgba="0.12 0.14 0.16 1.0"/></material>
-  <material name="coconut_orange"><color rgba="1.0 0.36 0.035 1.0"/></material>
-  <material name="coconut_foot"><color rgba="0.12 0.12 0.12 1.0"/></material>
+  <!-- The colours of the real print: black housing, white legs and neck -->
+  <material name="coconut_black"><color rgba="0.10 0.10 0.11 1.0"/></material>
+  <material name="coconut_white"><color rgba="0.92 0.92 0.90 1.0"/></material>
+  <material name="coconut_foot"><color rgba="0.25 0.25 0.27 1.0"/></material>   <!-- contact-point marker -->
 
   <!-- Every servo: MG90S, 0.18 N m, 600 deg/s (from sesame-ml) -->
   <xacro:property name="effort" value="0.18"/>
@@ -51,7 +52,7 @@
   <!-- A hip link (coxa). y_sign = -1: R1, L2.  y_sign = +1: R2, L1. -->
   <xacro:macro name="hip_link" params="name mesh y_sign cyl_yaw">
     <link name="${name}">
-      <xacro:printed_part mesh="${mesh}" material="coconut_orange"
+      <xacro:printed_part mesh="${mesh}" material="coconut_white"
                           xyz="0.0173524 ${-y_sign * 0.0151982} 0.0330178"
                           rpy="-1.57079632557 0 ${-y_sign * 2.35619448904}"/>
       <collision>
@@ -72,7 +73,7 @@
   <!-- A shin link (tibia) with its foot frame. y_sign = -1: R3, L4.  y_sign = +1: R4, L3. -->
   <xacro:macro name="shin_link" params="name mesh foot y_sign cyl_yaw">
     <link name="${name}">
-      <xacro:printed_part mesh="${mesh}" material="coconut_orange"
+      <xacro:printed_part mesh="${mesh}" material="coconut_white"
                           xyz="-0.0152278 ${-y_sign * 0.0598468} -0.00728707"
                           rpy="1.57079632679 1.57079632679 0"/>
       <collision>
@@ -120,7 +121,7 @@
 
   <!-- The middle block holds the 4 hip servos -->
   <link name="base_link">
-    <xacro:printed_part mesh="oreo/middle_block.stl" material="coconut_charcoal"
+    <xacro:printed_part mesh="oreo/middle_block.stl" material="coconut_black"
                         xyz="${oreo_xyz}" rpy="0 0 0" scale="1"/>
     <!-- Collision for the whole housing: bottom cover + middle block + top shell, and the neck base -->
     <collision>
@@ -146,9 +147,9 @@
       <child link="${name}"/>
     </joint>
   </xacro:macro>
-  <xacro:oreo_part name="bottom_cover" material="coconut_orange"/>
-  <xacro:oreo_part name="top_shell" material="coconut_orange"/>
-  <xacro:oreo_part name="neck_base" material="coconut_orange"/>
+  <xacro:oreo_part name="bottom_cover" material="coconut_black"/>
+  <xacro:oreo_part name="top_shell" material="coconut_black"/>
+  <xacro:oreo_part name="neck_base" material="coconut_white"/>
 
   <xacro:hip_link name="r1_link" mesh="R1-v117.stl" y_sign="-1" cyl_yaw="-0.583435923304"/>
   <xacro:hip_link name="r2_link" mesh="R2-v117.stl" y_sign="1" cyl_yaw="-2.55815673029"/>
