@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+"""Run the Coconut bridge node (see coconut_ros2/bridge_node.py)."""
+from coconut_ros2.bridge_node import main
+
+main()

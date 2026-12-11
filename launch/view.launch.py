@@ -11,8 +11,7 @@ from launch.actions import IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 
-# The sliders start at the stand pose (servo degrees, channel order R1 R2 L1 L2 R4 R3 L3 L4).
-STAND_DEG = {'R1': 135, 'R2': 45, 'L1': 45, 'L2': 135, 'R4': 0, 'R3': 180, 'L3': 0, 'L4': 180}
+from coconut_ros2.joint_map import CHANNEL_NAMES, STAND_POSE_DEG
 
 
 def generate_launch_description():
@@ -24,7 +23,8 @@ def generate_launch_description():
     sliders = Node(
         package='joint_state_publisher_gui',
         executable='joint_state_publisher_gui',
-        parameters=[{'zeros': {name: math.radians(deg) for name, deg in STAND_DEG.items()}}],
+        # The sliders start at the stand pose.
+        parameters=[{'zeros': {n: math.radians(d) for n, d in zip(CHANNEL_NAMES, STAND_POSE_DEG)}}],
     )
 
     rviz = Node(

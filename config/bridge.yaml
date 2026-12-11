@@ -1,0 +1,11 @@
+# Settings of the coconut_bridge node. The robot's address is a launch argument:
+#   ros2 launch coconut_ros2 bridge.launch.py robot_url:=http://192.168.1.42
+coconut_bridge:
+  ros__parameters:
+    poll_hz: 10.0      # how often the robot's pose is read
+    timeout_s: 0.5     # give up on one request after this long
+    command_hz: 5.0    # at most this many poses per second are sent to the robot
+    # Calibration, in servo degrees, channel order R1 R2 L1 L2 R4 R3 L3 L4.
+    # If one leg in RViz is always off by a few degrees, put the difference here.
+    # Write them as floats (0.0, not 0).
+    zero_offsets_deg: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]

@@ -13,7 +13,7 @@ install(
 )
 
 install(
-  PROGRAMS scripts/fake_robot
+  PROGRAMS scripts/coconut_bridge scripts/fake_robot
   DESTINATION lib/${PROJECT_NAME}
 )
 
