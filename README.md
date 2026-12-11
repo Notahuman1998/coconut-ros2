@@ -4,11 +4,11 @@
 
 A **ROS 2 Jazzy** package for [Coconut](https://github.com/Notahuman1998/coconut-quadruped), my 8-servo quadruped robot. Coconut's 3D model in **RViz** follows the real robot over Wi-Fi, and sliders in RViz move the real robot. Everything ROS runs in one Docker container, with RViz in a browser tab, on a Mac or a PC.
 
-> **Credit:** Coconut is my build of the open-source [Sesame Robot](https://github.com/dorianborian/sesame-robot) by dorianborian. The leg geometry comes from the Sesame model in [lukehollis/sesame-ml](https://github.com/lukehollis/sesame-ml). The package started from Josh Newans' [`my_bot`](https://github.com/joshnewans/my_bot) template. All Apache-2.0, like this repo.
+> **Credit:** Coconut is my build of the open-source [Sesame Robot](https://github.com/dorianborian/sesame-robot) by dorianborian. The model's geometry and its 3D-printed parts (the STL files in [`meshes/`](meshes/)) come from the Sesame model in [lukehollis/sesame-ml](https://github.com/lukehollis/sesame-ml), which uses Sesame's printable STLs unchanged. The package started from Josh Newans' [`my_bot`](https://github.com/joshnewans/my_bot) template. All Apache-2.0, like this repo.
 
 ## ✨ What can it do?
 
-- 🦴 **Model:** a URDF of Coconut with its 8 servos as joints, named like the firmware's channels (`R1 R2 L1 L2 R4 R3 L3 L4`)
+- 🦴 **Model:** a URDF of Coconut made of its real 3D-printed parts, with its 8 servos as joints, named like the firmware's channels (`R1 R2 L1 L2 R4 R3 L3 L4`)
 - 📡 **Follow:** the model moves with the real robot over Wi-Fi. **No firmware change**: it uses the robot's existing web API
 - 🎚️ **Drive:** RViz sliders move the real robot. The robot's own angle limits still protect the servos
 - 🧪 **No robot? No problem:** a fake robot answers the same web API and trots on its own
@@ -48,7 +48,7 @@ Coconut appears in RViz and trots, moved by the fake robot. Press `Ctrl+C` to st
 
 <p align="center"><img src="docs/media/rviz-real-wave.gif" width="360" alt="The RViz model waving its front-left foot, driven by the real robot"></p>
 
-*Above: the real Coconut was told to wave, and the model followed it, live.*
+*Above: the real Coconut was told to wave, and the model followed it, live. (Recorded before the model got its printed parts.)*
 
 The easy way is to put the robot on **your normal Wi-Fi**, so your computer keeps its internet:
 
@@ -78,6 +78,7 @@ GET /api/studio/pose  ◀── ≤5 Hz ──  coconut_bridge ◀── /coconu
 | Folder | What it holds |
 | :--- | :--- |
 | [`description/`](description/) | The robot model, `coconut.urdf.xacro` |
+| [`meshes/`](meshes/) | The 3D-printed parts as STL files (from Sesame, 2.5 MB) |
 | [`coconut_ros2/`](coconut_ros2/) | Python: angle math, fake robot, bridge node |
 | [`launch/`](launch/) | `view`, `bridge` (with `fake:=true`, `drive:=true`, `robot_url:=…`) and the shared `rsp` |
 | [`config/`](config/) | Bridge settings: poll rate, send rate, calibration offsets |
@@ -101,14 +102,5 @@ GET /api/studio/pose  ◀── ≤5 Hz ──  coconut_bridge ◀── /coconu
 make test
 ```
 
-That runs every test in the container (`colcon test` runs the same suite). Without Docker, `python3 -m pytest test/` runs the ones that need no ROS (Python 3.9 or newer). The model tests also run forward kinematics: in the stand pose, all four feet must sit at the same height in the four corners, and each joint must move its foot the right way.
-
-## 🛣️ Next
-
-- The real 3D-print shapes in RViz, instead of simple shapes
-- **micro-ROS on the ESP32-S3**, so the robot speaks ROS 2 itself
-- The robot's IMU (tilt) as a ROS topic
-
-## 📄 License
-
-Apache-2.0, see [LICENSE.md](LICENSE.md).
+That runs every test in the container (`colcon test` runs the same suite). Without Docker, `python3 -m pytest test/` runs the ones that need no ROS (Python 3.9 or newer). The model tests also run forward kinematics: in the stand pose, all four feet must sit at the same height in the four corners, and each joint must move its foot the right way. Each printed part must also sit on its own joints, so a mirrored part fails a test.
+LICENSE.md](LICENSE.md).

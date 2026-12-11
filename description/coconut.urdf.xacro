@@ -3,11 +3,16 @@
   Coconut, an 8-servo quadruped (a build of the open-source Sesame Robot by dorianborian,
   https://github.com/dorianborian/sesame-robot, Apache-2.0).
 
-  Kinematics (joint origins, axes, link frames, simple shapes) are copied verbatim from the
-  Sesame model in lukehollis/sesame-ml, src/sesame_ml/assets/urdf/sesame.urdf @ a3910f67b4ae
-  (Apache-2.0), which is derived from the Sesame CAD. Changes here: root link "base" is called
-  "base_link", joint limits are Coconut's own servo clamps (include/config.h in
-  coconut-quadruped), and the visuals are the simple collision shapes, not the STL meshes.
+  Kinematics (joint origins, axes, link frames), visuals and collision shapes are copied
+  verbatim from the Sesame model in lukehollis/sesame-ml, src/sesame_ml/assets/urdf/sesame.urdf
+  @ a3910f67b4ae (Apache-2.0), which is derived from the Sesame CAD. Changes here: root link
+  "base" is called "base_link", joint limits are Coconut's own servo clamps (include/config.h
+  in coconut-quadruped), there are no inertials yet, and the two covers and the dark foot tips
+  sit on links of their own (RViz2 paints a whole link in one colour; see below).
+
+  Visuals = the real 3D-printed parts: the STL files in meshes/ (millimetres, hence the 0.001
+  scale), unchanged from sesame-ml @ a3910f67b4ae, byte-identical to the printable STLs in
+  dorianborian/sesame-robot, hardware/printing/stl. Collision = the simple shapes.
 
   Frames: +x forward, +y left, +z up. Metres and radians.
   Joint value = the servo angle the firmware commands, in radians (each joint origin already
@@ -16,55 +21,73 @@
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="coconut">
 
-  <material name="coconut_body"><color rgba="0.12 0.14 0.16 1.0"/></material>
-  <material name="coconut_leg"><color rgba="1.0 0.36 0.035 1.0"/></material>
+  <material name="coconut_charcoal"><color rgba="0.12 0.14 0.16 1.0"/></material>
+  <material name="coconut_orange"><color rgba="1.0 0.36 0.035 1.0"/></material>
   <material name="coconut_foot"><color rgba="0.12 0.12 0.12 1.0"/></material>
 
   <!-- Every servo: MG90S, 0.18 N m, 600 deg/s (from sesame-ml) -->
   <xacro:property name="effort" value="0.18"/>
   <xacro:property name="velocity" value="10.471975512"/>
 
+  <!-- One printed part. The STLs are in millimetres; URDF wants metres. -->
+  <xacro:macro name="printed_part" params="mesh xyz rpy material">
+    <visual>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <geometry>
+        <mesh filename="package://coconut_ros2/meshes/${mesh}" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="${material}"/>
+    </visual>
+  </xacro:macro>
+
   <!-- A hip link (coxa). y_sign = -1: R1, L2.  y_sign = +1: R2, L1. -->
-  <xacro:macro name="hip_link" params="name y_sign cyl_yaw">
+  <xacro:macro name="hip_link" params="name mesh y_sign cyl_yaw">
     <link name="${name}">
-      <visual>
+      <xacro:printed_part mesh="${mesh}" material="coconut_orange"
+                          xyz="0.0173524 ${-y_sign * 0.0151982} 0.0330178"
+                          rpy="-1.57079632557 0 ${-y_sign * 2.35619448904}"/>
+      <collision>
         <origin xyz="-0.0103552 ${y_sign * 0.01568755} 0.008895" rpy="1.12880756346 0 ${cyl_yaw}"/>
         <geometry><cylinder radius="0.010" length="0.041590884436"/></geometry>
-        <material name="coconut_leg"/>
-      </visual>
-      <visual>
+      </collision>
+      <collision>
         <origin xyz="0 0 0" rpy="0 0 0"/>
         <geometry><sphere radius="0.010"/></geometry>
-        <material name="coconut_leg"/>
-      </visual>
-      <visual>
+      </collision>
+      <collision>
         <origin xyz="-0.0207104 ${y_sign * 0.0313751} 0.01779" rpy="0 0 0"/>
         <geometry><sphere radius="0.010"/></geometry>
-        <material name="coconut_leg"/>
-      </visual>
+      </collision>
     </link>
   </xacro:macro>
 
   <!-- A shin link (tibia) with its foot frame. y_sign = -1: R3, L4.  y_sign = +1: R4, L3. -->
-  <xacro:macro name="shin_link" params="name foot y_sign cyl_yaw">
+  <xacro:macro name="shin_link" params="name mesh foot y_sign cyl_yaw">
     <link name="${name}">
-      <visual>
+      <xacro:printed_part mesh="${mesh}" material="coconut_orange"
+                          xyz="-0.0152278 ${-y_sign * 0.0598468} -0.00728707"
+                          rpy="1.57079632679 1.57079632679 0"/>
+      <collision>
         <origin xyz="-0.0008 ${y_sign * 0.02003} -0.008" rpy="1.95051169091 0 ${cyl_yaw}"/>
         <geometry><cylinder radius="0.006" length="0.0431666954955"/></geometry>
-        <material name="coconut_leg"/>
-      </visual>
-      <visual>
+      </collision>
+      <collision>
         <origin xyz="0 0 0" rpy="0 0 0"/>
         <geometry><sphere radius="0.006"/></geometry>
-        <material name="coconut_leg"/>
-      </visual>
-      <visual>
+      </collision>
+      <collision>
         <origin xyz="-0.0016 ${y_sign * 0.04006} -0.016" rpy="0 0 0"/>
+        <geometry><sphere radius="0.007"/></geometry>
+      </collision>
+    </link>
+    <!-- The foot frame, with a dark tip at the contact point -->
+    <link name="${foot}">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
         <geometry><sphere radius="0.007"/></geometry>
         <material name="coconut_foot"/>
       </visual>
     </link>
-    <link name="${foot}"/>
     <joint name="${foot}_fixed" type="fixed">
       <origin xyz="-0.0016 ${y_sign * 0.04006} -0.016" rpy="0 0 0"/>
       <parent link="${name}"/>
@@ -83,23 +106,43 @@
     </joint>
   </xacro:macro>
 
-  <!-- Body -->
+  <!-- Body: the internal frame (holds the servos and the board) -->
+  <xacro:property name="body_part_xyz" value="0.0256198 0.00238918 -0.0151121"/>
+  <xacro:property name="body_part_rpy" value="1.57079632679 0 3.14159265359"/>
   <link name="base_link">
-    <visual>
+    <xacro:printed_part mesh="Internal-Frame-v121.stl" material="coconut_charcoal"
+                        xyz="${body_part_xyz}" rpy="${body_part_rpy}"/>
+    <collision>
       <origin xyz="0.001 0.004 0.0145" rpy="0 0 0"/>
       <geometry><box size="0.084 0.068 0.062"/></geometry>
-      <material name="coconut_body"/>
-    </visual>
+    </collision>
   </link>
 
-  <xacro:hip_link name="r1_link" y_sign="-1" cyl_yaw="-0.583435923304"/>
-  <xacro:hip_link name="r2_link" y_sign="1" cyl_yaw="-2.55815673029"/>
-  <xacro:hip_link name="l1_link" y_sign="1" cyl_yaw="-2.55815673029"/>
-  <xacro:hip_link name="l2_link" y_sign="-1" cyl_yaw="-0.583435923304"/>
-  <xacro:shin_link name="r4_link" foot="r4_foot" y_sign="1" cyl_yaw="-3.10167378104"/>
-  <xacro:shin_link name="r3_link" foot="r3_foot" y_sign="-1" cyl_yaw="-0.0399188725485"/>
-  <xacro:shin_link name="l3_link" foot="l3_foot" y_sign="1" cyl_yaw="-3.10167378104"/>
-  <xacro:shin_link name="l4_link" foot="l4_foot" y_sign="-1" cyl_yaw="-0.0399188725485"/>
+  <!-- The two covers. Each has its own link because RViz2 paints every visual of a link
+       in the colour of its first visual. Fixed at base_link's origin, so the parts sit
+       exactly where sesame-ml puts them. -->
+  <xacro:macro name="cover" params="name mesh">
+    <link name="${name}">
+      <xacro:printed_part mesh="${mesh}" material="coconut_orange"
+                          xyz="${body_part_xyz}" rpy="${body_part_rpy}"/>
+    </link>
+    <joint name="${name}_fixed" type="fixed">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <parent link="base_link"/>
+      <child link="${name}"/>
+    </joint>
+  </xacro:macro>
+  <xacro:cover name="bottom_cover" mesh="Bottom-Cover-v121.stl"/>
+  <xacro:cover name="top_cover" mesh="Top-Cover-Enclosed-v117.stl"/>
+
+  <xacro:hip_link name="r1_link" mesh="R1-v117.stl" y_sign="-1" cyl_yaw="-0.583435923304"/>
+  <xacro:hip_link name="r2_link" mesh="R2-v117.stl" y_sign="1" cyl_yaw="-2.55815673029"/>
+  <xacro:hip_link name="l1_link" mesh="L1-v117.stl" y_sign="1" cyl_yaw="-2.55815673029"/>
+  <xacro:hip_link name="l2_link" mesh="L2-v117.stl" y_sign="-1" cyl_yaw="-0.583435923304"/>
+  <xacro:shin_link name="r4_link" mesh="R4-v117.stl" foot="r4_foot" y_sign="1" cyl_yaw="-3.10167378104"/>
+  <xacro:shin_link name="r3_link" mesh="R3-v117.stl" foot="r3_foot" y_sign="-1" cyl_yaw="-0.0399188725485"/>
+  <xacro:shin_link name="l3_link" mesh="L3-v117.stl" foot="l3_foot" y_sign="1" cyl_yaw="-3.10167378104"/>
+  <xacro:shin_link name="l4_link" mesh="L4-v117.stl" foot="l4_foot" y_sign="-1" cyl_yaw="-0.0399188725485"/>
 
   <!-- The 8 servos, in firmware channel order (CH0..CH7) -->
   <!-- CH0 R1 front-right hip: 90 sideways .. 175 forward -->
