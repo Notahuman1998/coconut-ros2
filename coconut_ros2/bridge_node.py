@@ -29,7 +29,7 @@ class CoconutBridge(Node):
         super().__init__('coconut_bridge', **kwargs)
         self.robot_url = self.declare_parameter('robot_url', 'http://192.168.4.1').value.rstrip('/')
         poll_hz = self.declare_parameter('poll_hz', 10.0).value
-        self.timeout_s = self.declare_parameter('timeout_s', 0.5).value
+        self.timeout_s = self.declare_parameter('timeout_s', 1.0).value
         command_hz = self.declare_parameter('command_hz', 5.0).value
         self.zero_offsets_deg = list(self.declare_parameter('zero_offsets_deg', [0.0] * 8).value)
         if len(self.zero_offsets_deg) != 8:

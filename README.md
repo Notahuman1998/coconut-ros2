@@ -9,7 +9,7 @@ A **ROS 2 Jazzy** package for [Coconut](https://github.com/Notahuman1998/coconut
 ## ✨ What can it do?
 
 - 🦴 **Model:** a URDF of Coconut with its 8 servos as joints, named like the firmware's channels (`R1 R2 L1 L2 R4 R3 L3 L4`)
-- 📡 **Follow:** the model moves with the real robot, 10 times a second, over the robot's own Wi-Fi. **No firmware change**: it uses the robot's existing web API
+- 📡 **Follow:** the model moves with the real robot over Wi-Fi. **No firmware change**: it uses the robot's existing web API
 - 🎚️ **Drive:** RViz sliders move the real robot. The robot's own angle limits still protect the servos
 - 🧪 **No robot? No problem:** a fake robot answers the same web API and trots on its own
 - 🐳 **One container:** ROS 2 + RViz in a browser tab. Nothing to install except Docker
@@ -46,13 +46,19 @@ Coconut appears in RViz and trots, moved by the fake robot. Press `Ctrl+C` to st
 
 ## 🤖 With the real Coconut
 
-1. **Download the image first** (`make up`). While your computer is on the robot's Wi-Fi it has no internet.
-2. Switch Coconut on and put it **on the floor**. The legs will move.
-3. Join the robot's Wi-Fi `Coconut_Controller` (the password is `AP_PASS` in the firmware's `include/config.h`).
-4. Run `make robot`. Move the robot from its phone page (for example **Wave**), and the model moves too.
-5. Run `make drive` to move the robot with the sliders. Small moves, one slider at a time.
+<p align="center"><img src="docs/media/rviz-real-wave.gif" width="360" alt="The RViz model waving its front-left foot, driven by the real robot"></p>
 
-Robot on your home Wi-Fi instead? Use its IP address: `make robot ROBOT=http://192.168.1.42`.
+*Above: the real Coconut was told to wave, and the model followed it, live.*
+
+The easy way is to put the robot on **your normal Wi-Fi**, so your computer keeps its internet:
+
+1. **Download the image first** (`make up`).
+2. Switch Coconut on and put it **on the floor**. The legs will move.
+3. On your phone, join the robot's Wi-Fi `Coconut_Controller` (the password is `AP_PASS` in the firmware's `include/config.h`). Open `http://192.168.4.1` → **Studio** → join your home Wi-Fi. Note the IP address it shows. (University Wi-Fi like eduroam won't work, but a phone hotspot does.)
+4. With your computer on that same Wi-Fi: `make robot ROBOT=http://<the robot's IP>`. Tap **Wave** on the robot's phone page, and the model waves too.
+5. `make drive ROBOT=http://<the robot's IP>`: now the sliders move the robot. Small moves, one slider at a time.
+
+Or join `Coconut_Controller` with your computer and use `make robot` / `make drive` as they are (the robot is then `192.168.4.1`). Your computer has no internet while it's on that network.
 
 ## 🔧 How it works
 
@@ -63,6 +69,7 @@ GET /api/studio/pose  ◀── ≤5 Hz ──  coconut_bridge ◀── /coconu
 ```
 
 - **`coconut_bridge`** (Python, rclpy) reads the robot's 8 servo angles over HTTP and publishes them as `sensor_msgs/JointState`. In drive mode it sends slider poses back, only when they change and at most 5 times a second.
+- **How fast?** On home Wi-Fi each reply from the robot takes 0.1–0.4 s, so the model updates about **3–5 times a second** (measured), not the 10 the bridge asks for. The bridge waits for each answer. Pushing data from the robot instead is what micro-ROS (stage 2) is for.
 - **The trick that keeps the math simple:** each joint's zero is built into the URDF, so a joint's value is just the servo angle in radians. No sign flips, no per-leg offsets.
 - **The angle math** ([`joint_map.py`](coconut_ros2/joint_map.py)) and **the fake robot** ([`fake_robot.py`](coconut_ros2/fake_robot.py)) have no ROS imports, so their tests run anywhere with plain `pytest`.
 
@@ -84,6 +91,7 @@ GET /api/studio/pose  ◀── ≤5 Hz ──  coconut_bridge ◀── /coconu
 - **The angles are the ones the robot was told to go to, not measured.** Coconut's MG90S servos can't report their position.
 - **After 30 s idle the robot cuts servo power** and slumps, but it still reports its last angles. So RViz keeps showing it standing.
 - **Feet sent through the pose API lift at most 165°** (the robot's own guard), even if a slider goes further.
+- **In drive mode, don't press `Randomize` or `Center`** in the slider window: they send that pose to the real robot. `Center` puts every foot at 90°, which is not standing.
 - **The browser desktop opens only on this computer** (`127.0.0.1`). The image fills in its VNC password by itself, so don't publish port 6080 to a network.
 
 ## 🧪 Tests
