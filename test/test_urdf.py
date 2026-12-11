@@ -137,18 +137,21 @@ def test_swinging_a_hip_forward_moves_its_foot_forward(robot, channel, forward, 
     assert feet_mm(robot, pose)[foot][0] > feet_mm(robot, STAND)[foot][0] + 3
 
 
-# --- Visuals: the real 3D-printed parts (STL meshes from the Sesame CAD) ----------------
+# --- Visuals: the real 3D-printed parts ----------------------------------------------------
+# Legs: Sesame's STLs (millimetres). Body: Oreo's housing (metres, already placed as assembled).
 
 MESH_DIR = XACRO_FILE.parent.parent / 'meshes'
 PREFIX = 'package://coconut_ros2/meshes/'
 PARTS = {
-    'base_link': ['Internal-Frame-v121.stl'],
-    'bottom_cover': ['Bottom-Cover-v121.stl'], 'top_cover': ['Top-Cover-Enclosed-v117.stl'],
+    'base_link': ['oreo/middle_block.stl'],
+    'bottom_cover': ['oreo/bottom_cover.stl'], 'top_shell': ['oreo/top_shell.stl'],
+    'neck_base': ['oreo/neck_base.stl'],
     'r1_link': ['R1-v117.stl'], 'r2_link': ['R2-v117.stl'],
     'l1_link': ['L1-v117.stl'], 'l2_link': ['L2-v117.stl'],
     'r3_link': ['R3-v117.stl'], 'r4_link': ['R4-v117.stl'],
     'l3_link': ['L3-v117.stl'], 'l4_link': ['L4-v117.stl'],
 }
+HIPS = ['R1', 'R2', 'L1', 'L2']
 
 
 def mesh_visuals(robot, link_name):
@@ -157,14 +160,14 @@ def mesh_visuals(robot, link_name):
 
 
 def mesh_points_m(visual):
-    """The mesh's vertices in its link frame, in metres (binary STL, in mm)."""
+    """The mesh's vertices in its link frame, in metres (binary STL, scaled as the URDF says)."""
     mesh = visual.find('geometry/mesh')
     data = (MESH_DIR / mesh.get('filename')[len(PREFIX):]).read_bytes()
     count = int.from_bytes(data[80:84], 'little')
     triangles = np.frombuffer(data[84:84 + 50 * count],
                               dtype=[('normal', '<3f4'), ('corners', '<9f4'), ('extra', '<u2')])
     points = triangles['corners'].reshape(-1, 3).astype(float)
-    points = points * [float(v) for v in mesh.get('scale').split()]
+    points = points * [float(v) for v in mesh.get('scale', '1 1 1').split()]
     origin = visual.find('origin')
     rotation = _rpy(*[float(v) for v in origin.get('rpy').split()])
     return points @ rotation.T + [float(v) for v in origin.get('xyz').split()]
@@ -175,16 +178,23 @@ def joint_xyz(robot, name):
     return np.array([float(v) for v in joint.find('origin').get('xyz').split()])
 
 
-def test_each_part_shows_its_printed_mesh_in_mm(robot):
+def test_each_part_shows_its_printed_mesh(robot):
     for link, files in PARTS.items():
         meshes = [v.find('geometry/mesh') for v in mesh_visuals(robot, link)]
         assert [m.get('filename') for m in meshes] == [PREFIX + f for f in files], link
-        assert all(m.get('scale') == '0.001 0.001 0.001' for m in meshes), link
+
+
+@pytest.mark.parametrize('link', sorted(PARTS))
+def test_every_part_is_robot_sized(robot, link):
+    # Sesame's STLs are in mm, Oreo's in metres: a wrong scale makes a part 1000 times off.
+    for visual in mesh_visuals(robot, link):
+        size = np.ptp(mesh_points_m(visual), axis=0).max()
+        assert 0.01 < size < 0.15, (link, size)
 
 
 def test_every_mesh_file_is_shipped_and_used():
     used = sorted(f for files in PARTS.values() for f in files)
-    assert sorted(p.name for p in MESH_DIR.glob('*.stl')) == used
+    assert sorted(p.relative_to(MESH_DIR).as_posix() for p in MESH_DIR.rglob('*.stl')) == used
 
 
 # A visual origin that is wrong or mirrored puts a part centimetres away from its joints.
@@ -212,7 +222,7 @@ def test_every_link_has_one_colour(robot):
 
 
 def body_part_points_m(robot, link_name):
-    """A body part's mesh vertices in base_link (the covers hang off it by fixed joints)."""
+    """A body part's mesh vertices in base_link (the other body parts hang off it by fixed joints)."""
     points = mesh_points_m(mesh_visuals(robot, link_name)[0])
     if link_name == 'base_link':
         return points
@@ -223,12 +233,25 @@ def body_part_points_m(robot, link_name):
     return points @ rotation.T + [float(v) for v in origin.get('xyz').split()]
 
 
-def test_body_is_centred_on_the_hips_with_the_top_cover_on_top(robot):
-    frame, bottom, top = [body_part_points_m(robot, l)
-                          for l in ['base_link', 'bottom_cover', 'top_cover']]
-    body = np.vstack([frame, bottom, top])
-    hips = np.array([joint_xyz(robot, h) for h in ['R1', 'R2', 'L1', 'L2']])
+def test_hips_sit_where_oreos_middle_block_holds_their_servos(robot):
+    # Coconut's hip servos sit in Oreo's middle block, further apart than in Sesame's frame.
+    # Fitting Sesame's hip part onto Oreo's assembled femurs gives 81.8 mm (front-rear) and
+    # 76.4 mm (left-right) between the servo shafts; a caliper on the real robot says ~80 mm.
+    hip = {h: joint_xyz(robot, h) for h in HIPS}
+    for a, b, mm in [('R1', 'R2', 81.8), ('L1', 'L2', 81.8), ('R1', 'L1', 76.4), ('R2', 'L2', 76.4)]:
+        assert np.linalg.norm(hip[a] - hip[b]) * 1000 == pytest.approx(mm, abs=0.5), (a, b)
+    block = body_part_points_m(robot, 'base_link')
+    for name, p in hip.items():   # inside the middle block's footprint
+        assert np.all(block.min(axis=0)[:2] < p[:2]) and np.all(p[:2] < block.max(axis=0)[:2]), name
+
+
+def test_body_parts_stack_up_centred_on_the_hips(robot):
+    bottom, block, top, neck = [body_part_points_m(robot, l)
+                                for l in ['bottom_cover', 'base_link', 'top_shell', 'neck_base']]
+    body = np.vstack([bottom, block, top, neck])
+    hips = np.array([joint_xyz(robot, h) for h in HIPS])
     centre = (body.min(axis=0) + body.max(axis=0)) / 2
     assert np.allclose(centre[:2], hips[:, :2].mean(axis=0), atol=0.003)
-    assert bottom[:, 2].max() <= frame[:, 2].min() + 0.001   # bottom cover under the frame
-    assert frame[:, 2].max() <= top[:, 2].min() + 0.001      # top cover on top of it
+    assert bottom[:, 2].max() <= block[:, 2].min() + 0.001   # bottom cover under the middle block
+    assert block[:, 2].max() <= top[:, 2].min() + 0.001      # top shell on top of it
+    assert neck[:, 2].max() > top[:, 2].max()                # neck base on top of everything

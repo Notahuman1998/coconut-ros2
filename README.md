@@ -4,11 +4,11 @@
 
 A **ROS 2 Jazzy** package for [Coconut](https://github.com/Notahuman1998/coconut-quadruped), my 8-servo quadruped robot. Coconut's 3D model in **RViz** follows the real robot over Wi-Fi, and sliders in RViz move the real robot. Everything ROS runs in one Docker container, with RViz in a browser tab, on a Mac or a PC.
 
-> **Credit:** Coconut is my build of the open-source [Sesame Robot](https://github.com/dorianborian/sesame-robot) by dorianborian. The model's geometry and its 3D-printed parts (the STL files in [`meshes/`](meshes/)) come from the Sesame model in [lukehollis/sesame-ml](https://github.com/lukehollis/sesame-ml), which uses Sesame's printable STLs unchanged. The package started from Josh Newans' [`my_bot`](https://github.com/joshnewans/my_bot) template. All Apache-2.0, like this repo.
+> **Credit:** Coconut is my build of the open-source [Sesame Robot](https://github.com/dorianborian/sesame-robot) by dorianborian, on the body of [Oreo](https://github.com/grim0000/oreo) by Sunil J (a Sesame remix whose housing fits all my electronics). The legs' geometry and printed parts come from the Sesame model in [lukehollis/sesame-ml](https://github.com/lukehollis/sesame-ml), which uses Sesame's printable STLs unchanged. The body parts are Oreo's, unchanged, in [`meshes/oreo/`](meshes/oreo/). The package started from Josh Newans' [`my_bot`](https://github.com/joshnewans/my_bot) template. Sesame, sesame-ml and `my_bot` are Apache-2.0, like this repo; Oreo's printed parts are CERN-OHL-S-2.0.
 
 ## ✨ What can it do?
 
-- 🦴 **Model:** a URDF of Coconut made of its real 3D-printed parts, with its 8 servos as joints, named like the firmware's channels (`R1 R2 L1 L2 R4 R3 L3 L4`)
+- 🦴 **Model:** a URDF of Coconut made of its real 3D-printed parts (Sesame legs, Oreo body), with its 8 servos as joints, named like the firmware's channels (`R1 R2 L1 L2 R4 R3 L3 L4`)
 - 📡 **Follow:** the model moves with the real robot over Wi-Fi. **No firmware change**: it uses the robot's existing web API
 - 🎚️ **Drive:** RViz sliders move the real robot. The robot's own angle limits still protect the servos
 - 🧪 **No robot? No problem:** a fake robot answers the same web API and trots on its own
@@ -78,7 +78,7 @@ GET /api/studio/pose  ◀── ≤5 Hz ──  coconut_bridge ◀── /coconu
 | Folder | What it holds |
 | :--- | :--- |
 | [`description/`](description/) | The robot model, `coconut.urdf.xacro` |
-| [`meshes/`](meshes/) | The 3D-printed parts as STL files (from Sesame, 2.5 MB) |
+| [`meshes/`](meshes/) | The 3D-printed parts as STL files: Sesame's legs, and Oreo's body in `oreo/` (2.8 MB) |
 | [`coconut_ros2/`](coconut_ros2/) | Python: angle math, fake robot, bridge node |
 | [`launch/`](launch/) | `view`, `bridge` (with `fake:=true`, `drive:=true`, `robot_url:=…`) and the shared `rsp` |
 | [`config/`](config/) | Bridge settings: poll rate, send rate, calibration offsets |
@@ -102,7 +102,7 @@ GET /api/studio/pose  ◀── ≤5 Hz ──  coconut_bridge ◀── /coconu
 make test
 ```
 
-That runs every test in the container (`colcon test` runs the same suite). Without Docker, `python3 -m pytest test/` runs the ones that need no ROS (Python 3.9 or newer). The model tests also run forward kinematics: in the stand pose, all four feet must sit at the same height in the four corners, and each joint must move its foot the right way. Each printed part must also sit on its own joints, so a mirrored part fails a test.
+That runs every test in the container (`colcon test` runs the same suite). Without Docker, `python3 -m pytest test/` runs the ones that need no ROS (Python 3.9 or newer). The model tests also run forward kinematics: in the stand pose, all four feet must sit at the same height in the four corners, and each joint must move its foot the right way. Each printed part must also sit on its own joints, so a mirrored part fails a test, and the hips must sit where Oreo's middle block holds their servos (82 × 76 mm apart).
 
 ## 🛣️ Next
 
@@ -111,4 +111,4 @@ That runs every test in the container (`colcon test` runs the same suite). Witho
 
 ## 📄 License
 
-Apache-2.0, see [LICENSE.md](LICENSE.md).
+Apache-2.0, see [LICENSE.md](LICENSE.md). Except Oreo's printed parts in [`meshes/oreo/`](meshes/oreo/): CERN-OHL-S-2.0, see [meshes/oreo/README.md](meshes/oreo/README.md).

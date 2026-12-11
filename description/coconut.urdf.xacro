@@ -1,18 +1,26 @@
 <?xml version="1.0"?>
 <!--
-  Coconut, an 8-servo quadruped (a build of the open-source Sesame Robot by dorianborian,
-  https://github.com/dorianborian/sesame-robot, Apache-2.0).
+  Coconut, an 8-servo quadruped: the legs of the open-source Sesame Robot by dorianborian
+  (https://github.com/dorianborian/sesame-robot, Apache-2.0) on the body of Oreo by Sunil J
+  (https://github.com/grim0000/oreo, hardware CERN-OHL-S-2.0), which fits all the electronics.
 
-  Kinematics (joint origins, axes, link frames), visuals and collision shapes are copied
+  Legs: kinematics (joint origins, axes, link frames), visuals and collision shapes are copied
   verbatim from the Sesame model in lukehollis/sesame-ml, src/sesame_ml/assets/urdf/sesame.urdf
-  @ a3910f67b4ae (Apache-2.0), which is derived from the Sesame CAD. Changes here: root link
-  "base" is called "base_link", joint limits are Coconut's own servo clamps (include/config.h
-  in coconut-quadruped), there are no inertials yet, and the two covers and the dark foot tips
-  sit on links of their own (RViz2 paints a whole link in one colour; see below).
-
-  Visuals = the real 3D-printed parts: the STL files in meshes/ (millimetres, hence the 0.001
-  scale), unchanged from sesame-ml @ a3910f67b4ae, byte-identical to the printable STLs in
+  @ a3910f67b4ae (Apache-2.0), which is derived from the Sesame CAD. Visuals = the printed STLs
+  in meshes/ (millimetres, hence the 0.001 scale), byte-identical to the printable STLs in
   dorianborian/sesame-robot, hardware/printing/stl. Collision = the simple shapes.
+
+  Body: Oreo's middle block, bottom cover, top shell and neck base, from grim0000/oreo
+  @ 44f46e98e2be, hardware/assembly_parts (meshes/oreo/, unmodified, in metres and already
+  placed as the assembled robot). Oreo's middle block holds the hip servos further apart than
+  Sesame's frame, so the 4 hip joints sit at Oreo's servo positions: found by fitting Sesame's
+  hip part onto Oreo's assembled femurs (0.8 mm RMS; the knees then land within ~1 mm of the
+  Oreo feet), 81.8 x 76.4 mm apart, checked with a caliper on the real robot (~80 mm). Their
+  rotations are unchanged: Oreo's CAD then shows the hips at 135/45/45/135 deg, the stand pose.
+
+  Other changes: root link "base" is called "base_link", joint limits are Coconut's own servo
+  clamps (include/config.h in coconut-quadruped), there are no inertials yet, and parts of
+  another colour sit on links of their own (RViz2 paints a whole link in one colour).
 
   Frames: +x forward, +y left, +z up. Metres and radians.
   Joint value = the servo angle the firmware commands, in radians (each joint origin already
@@ -29,12 +37,12 @@
   <xacro:property name="effort" value="0.18"/>
   <xacro:property name="velocity" value="10.471975512"/>
 
-  <!-- One printed part. The STLs are in millimetres; URDF wants metres. -->
-  <xacro:macro name="printed_part" params="mesh xyz rpy material">
+  <!-- One printed part. Sesame's STLs are in millimetres (scale 0.001), Oreo's in metres (1). -->
+  <xacro:macro name="printed_part" params="mesh xyz rpy material scale:=0.001">
     <visual>
       <origin xyz="${xyz}" rpy="${rpy}"/>
       <geometry>
-        <mesh filename="package://coconut_ros2/meshes/${mesh}" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://coconut_ros2/meshes/${mesh}" scale="${scale} ${scale} ${scale}"/>
       </geometry>
       <material name="${material}"/>
     </visual>
@@ -106,25 +114,31 @@
     </joint>
   </xacro:macro>
 
-  <!-- Body: the internal frame (holds the servos and the board) -->
-  <xacro:property name="body_part_xyz" value="0.0256198 0.00238918 -0.0151121"/>
-  <xacro:property name="body_part_rpy" value="1.57079632679 0 3.14159265359"/>
+  <!-- Body: Oreo's housing. Its STLs are placed as the assembled robot with the feet on the
+       ground (z = 0); base_link is 46.7 mm higher, so the hips sit 17.9 mm above it as before. -->
+  <xacro:property name="oreo_xyz" value="0 0 -0.0467"/>
+
+  <!-- The middle block holds the 4 hip servos -->
   <link name="base_link">
-    <xacro:printed_part mesh="Internal-Frame-v121.stl" material="coconut_charcoal"
-                        xyz="${body_part_xyz}" rpy="${body_part_rpy}"/>
+    <xacro:printed_part mesh="oreo/middle_block.stl" material="coconut_charcoal"
+                        xyz="${oreo_xyz}" rpy="0 0 0" scale="1"/>
+    <!-- Collision for the whole housing: bottom cover + middle block + top shell, and the neck base -->
     <collision>
-      <origin xyz="0.001 0.004 0.0145" rpy="0 0 0"/>
-      <geometry><box size="0.084 0.068 0.062"/></geometry>
+      <origin xyz="-0.0005 -0.0001 0.0147" rpy="0 0 0"/>
+      <geometry><box size="0.1092 0.090 0.0612"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.0011 0.0002 0.0458" rpy="0 0 0"/>
+      <geometry><box size="0.0418 0.0308 0.011"/></geometry>
     </collision>
   </link>
 
-  <!-- The two covers. Each has its own link because RViz2 paints every visual of a link
-       in the colour of its first visual. Fixed at base_link's origin, so the parts sit
-       exactly where sesame-ml puts them. -->
-  <xacro:macro name="cover" params="name mesh">
+  <!-- The other body parts. Each has its own link because RViz2 paints every visual of a
+       link in the colour of its first visual. Fixed at base_link's origin. -->
+  <xacro:macro name="oreo_part" params="name material">
     <link name="${name}">
-      <xacro:printed_part mesh="${mesh}" material="coconut_orange"
-                          xyz="${body_part_xyz}" rpy="${body_part_rpy}"/>
+      <xacro:printed_part mesh="oreo/${name}.stl" material="${material}"
+                          xyz="${oreo_xyz}" rpy="0 0 0" scale="1"/>
     </link>
     <joint name="${name}_fixed" type="fixed">
       <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -132,8 +146,9 @@
       <child link="${name}"/>
     </joint>
   </xacro:macro>
-  <xacro:cover name="bottom_cover" mesh="Bottom-Cover-v121.stl"/>
-  <xacro:cover name="top_cover" mesh="Top-Cover-Enclosed-v117.stl"/>
+  <xacro:oreo_part name="bottom_cover" material="coconut_orange"/>
+  <xacro:oreo_part name="top_shell" material="coconut_orange"/>
+  <xacro:oreo_part name="neck_base" material="coconut_orange"/>
 
   <xacro:hip_link name="r1_link" mesh="R1-v117.stl" y_sign="-1" cyl_yaw="-0.583435923304"/>
   <xacro:hip_link name="r2_link" mesh="R2-v117.stl" y_sign="1" cyl_yaw="-2.55815673029"/>
@@ -144,19 +159,20 @@
   <xacro:shin_link name="l3_link" mesh="L3-v117.stl" foot="l3_foot" y_sign="1" cyl_yaw="-3.10167378104"/>
   <xacro:shin_link name="l4_link" mesh="L4-v117.stl" foot="l4_foot" y_sign="-1" cyl_yaw="-0.0399188725485"/>
 
-  <!-- The 8 servos, in firmware channel order (CH0..CH7) -->
+  <!-- The 8 servos, in firmware channel order (CH0..CH7).
+       Hips: xyz = the servo shafts in Oreo's middle block (see the top); rpy as in sesame-ml. -->
   <!-- CH0 R1 front-right hip: 90 sideways .. 175 forward -->
   <xacro:servo name="R1" parent="base_link" child="r1_link" lower="90" upper="175"
-               xyz="0.0240966 -0.0206276 0.0179057" rpy="3.14159265359 0 0.785398163397"/>
+               xyz="0.0407 -0.0382 0.0179057" rpy="3.14159265359 0 0.785398163397"/>
   <!-- CH1 R2 rear-right hip: 5 backward .. 90 sideways -->
   <xacro:servo name="R2" parent="base_link" child="r2_link" lower="5" upper="90"
-               xyz="-0.0243034 -0.0206276 0.0179057" rpy="3.14159265359 0 -0.785398163397"/>
+               xyz="-0.0411 -0.0382 0.0179057" rpy="3.14159265359 0 -0.785398163397"/>
   <!-- CH2 L1 front-left hip: 5 forward .. 90 sideways -->
   <xacro:servo name="L1" parent="base_link" child="l1_link" lower="5" upper="90"
-               xyz="0.0240966 0.0301724 0.0179057" rpy="3.14159265359 0 2.35619449019"/>
+               xyz="0.0407 0.0382 0.0179057" rpy="3.14159265359 0 2.35619449019"/>
   <!-- CH3 L2 rear-left hip: 90 sideways .. 175 backward -->
   <xacro:servo name="L2" parent="base_link" child="l2_link" lower="90" upper="175"
-               xyz="-0.0243034 0.0301724 0.0179057" rpy="3.14159265359 0 -2.35619449019"/>
+               xyz="-0.0411 0.0382 0.0179057" rpy="3.14159265359 0 -2.35619449019"/>
   <!-- CH4 R4 rear-right foot: 0 = down -->
   <xacro:servo name="R4" parent="r2_link" child="r4_link" lower="0" upper="180"
                xyz="-0.0207104 0.0313751 0.01779" rpy="1.57079632557 0 2.35619448904"/>
