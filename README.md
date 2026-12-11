@@ -48,7 +48,7 @@ Coconut appears in RViz and trots, moved by the fake robot. Press `Ctrl+C` to st
 
 <p align="center"><img src="docs/media/rviz-real-wave.gif" width="360" alt="The RViz model waving its front-left foot, driven by the real robot"></p>
 
-*Above: the real Coconut was told to wave, and the model followed it, live. (Recorded before the model got its printed parts.)*
+*Above: the real Coconut was told to wave, and the model followed it, live.*
 
 The easy way is to put the robot on **your normal Wi-Fi**, so your computer keeps its internet:
 
