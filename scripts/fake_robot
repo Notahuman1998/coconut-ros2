@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+"""Run the fake Coconut robot (see coconut_ros2/fake_robot.py)."""
+from coconut_ros2.fake_robot import main
+
+main()

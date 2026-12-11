@@ -12,4 +12,9 @@ install(
   DESTINATION share/${PROJECT_NAME}
 )
 
+install(
+  PROGRAMS scripts/fake_robot
+  DESTINATION lib/${PROJECT_NAME}
+)
+
 ament_package()
