@@ -103,4 +103,12 @@ make test
 ```
 
 That runs every test in the container (`colcon test` runs the same suite). Without Docker, `python3 -m pytest test/` runs the ones that need no ROS (Python 3.9 or newer). The model tests also run forward kinematics: in the stand pose, all four feet must sit at the same height in the four corners, and each joint must move its foot the right way. Each printed part must also sit on its own joints, so a mirrored part fails a test.
-LICENSE.md](LICENSE.md).
+
+## 🛣️ Next
+
+- **micro-ROS on the ESP32-S3**, so the robot speaks ROS 2 itself
+- The robot's IMU (tilt) as a ROS topic
+
+## 📄 License
+
+Apache-2.0, see [LICENSE.md](LICENSE.md).
