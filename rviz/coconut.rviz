@@ -1,0 +1,55 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Floor (5 cm squares)
+      Enabled: true
+      Cell Size: 0.05
+      Plane Cell Count: 12
+      Offset:
+        X: 0
+        Y: 0
+        Z: -0.0469          # foot centre (-0.0399) minus foot radius (0.007): Coconut stands on it
+      Color: 160; 160; 164
+    - Class: rviz_default_plugins/RobotModel
+      Name: Coconut
+      Enabled: true
+      Description Source: Topic
+      Description Topic:
+        Depth: 5
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /robot_description
+    - Class: rviz_default_plugins/TF
+      Name: TF (joint frames)
+      Enabled: false
+      Marker Scale: 0.05
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: base_link
+    Frame Rate: 30
+  Name: root
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 0.32
+      Focal Point:
+        X: 0
+        Y: 0
+        Z: -0.01
+      Pitch: 0.45
+      Yaw: 0.9
+      Name: Current View
+      Target Frame: <Fixed Frame>
+Window Geometry:
+  Height: 900
+  Width: 1400

@@ -1,0 +1,130 @@
+<?xml version="1.0"?>
+<!--
+  Coconut, an 8-servo quadruped (a build of the open-source Sesame Robot by dorianborian,
+  https://github.com/dorianborian/sesame-robot, Apache-2.0).
+
+  Kinematics (joint origins, axes, link frames, simple shapes) are copied verbatim from the
+  Sesame model in lukehollis/sesame-ml, src/sesame_ml/assets/urdf/sesame.urdf @ a3910f67b4ae
+  (Apache-2.0), which is derived from the Sesame CAD. Changes here: root link "base" is called
+  "base_link", joint limits are Coconut's own servo clamps (include/config.h in
+  coconut-quadruped), and the visuals are the simple collision shapes, not the STL meshes.
+
+  Frames: +x forward, +y left, +z up. Metres and radians.
+  Joint value = the servo angle the firmware commands, in radians (each joint origin already
+  contains that servo's zero), so the bridge only converts degrees to radians.
+  Joint names = firmware channel names, in channel order: R1 R2 L1 L2 R4 R3 L3 L4.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="coconut">
+
+  <material name="coconut_body"><color rgba="0.12 0.14 0.16 1.0"/></material>
+  <material name="coconut_leg"><color rgba="1.0 0.36 0.035 1.0"/></material>
+  <material name="coconut_foot"><color rgba="0.12 0.12 0.12 1.0"/></material>
+
+  <!-- Every servo: MG90S, 0.18 N m, 600 deg/s (from sesame-ml) -->
+  <xacro:property name="effort" value="0.18"/>
+  <xacro:property name="velocity" value="10.471975512"/>
+
+  <!-- A hip link (coxa). y_sign = -1: R1, L2.  y_sign = +1: R2, L1. -->
+  <xacro:macro name="hip_link" params="name y_sign cyl_yaw">
+    <link name="${name}">
+      <visual>
+        <origin xyz="-0.0103552 ${y_sign * 0.01568755} 0.008895" rpy="1.12880756346 0 ${cyl_yaw}"/>
+        <geometry><cylinder radius="0.010" length="0.041590884436"/></geometry>
+        <material name="coconut_leg"/>
+      </visual>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><sphere radius="0.010"/></geometry>
+        <material name="coconut_leg"/>
+      </visual>
+      <visual>
+        <origin xyz="-0.0207104 ${y_sign * 0.0313751} 0.01779" rpy="0 0 0"/>
+        <geometry><sphere radius="0.010"/></geometry>
+        <material name="coconut_leg"/>
+      </visual>
+    </link>
+  </xacro:macro>
+
+  <!-- A shin link (tibia) with its foot frame. y_sign = -1: R3, L4.  y_sign = +1: R4, L3. -->
+  <xacro:macro name="shin_link" params="name foot y_sign cyl_yaw">
+    <link name="${name}">
+      <visual>
+        <origin xyz="-0.0008 ${y_sign * 0.02003} -0.008" rpy="1.95051169091 0 ${cyl_yaw}"/>
+        <geometry><cylinder radius="0.006" length="0.0431666954955"/></geometry>
+        <material name="coconut_leg"/>
+      </visual>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><sphere radius="0.006"/></geometry>
+        <material name="coconut_leg"/>
+      </visual>
+      <visual>
+        <origin xyz="-0.0016 ${y_sign * 0.04006} -0.016" rpy="0 0 0"/>
+        <geometry><sphere radius="0.007"/></geometry>
+        <material name="coconut_foot"/>
+      </visual>
+    </link>
+    <link name="${foot}"/>
+    <joint name="${foot}_fixed" type="fixed">
+      <origin xyz="-0.0016 ${y_sign * 0.04006} -0.016" rpy="0 0 0"/>
+      <parent link="${name}"/>
+      <child link="${foot}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- One servo joint. lower/upper in degrees: Coconut's servoMinAngle / servoMaxAngle. -->
+  <xacro:macro name="servo" params="name parent child xyz rpy lower upper">
+    <joint name="${name}" type="revolute">
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <axis xyz="0 0 -1"/>
+      <limit lower="${radians(lower)}" upper="${radians(upper)}" effort="${effort}" velocity="${velocity}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Body -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0.001 0.004 0.0145" rpy="0 0 0"/>
+      <geometry><box size="0.084 0.068 0.062"/></geometry>
+      <material name="coconut_body"/>
+    </visual>
+  </link>
+
+  <xacro:hip_link name="r1_link" y_sign="-1" cyl_yaw="-0.583435923304"/>
+  <xacro:hip_link name="r2_link" y_sign="1" cyl_yaw="-2.55815673029"/>
+  <xacro:hip_link name="l1_link" y_sign="1" cyl_yaw="-2.55815673029"/>
+  <xacro:hip_link name="l2_link" y_sign="-1" cyl_yaw="-0.583435923304"/>
+  <xacro:shin_link name="r4_link" foot="r4_foot" y_sign="1" cyl_yaw="-3.10167378104"/>
+  <xacro:shin_link name="r3_link" foot="r3_foot" y_sign="-1" cyl_yaw="-0.0399188725485"/>
+  <xacro:shin_link name="l3_link" foot="l3_foot" y_sign="1" cyl_yaw="-3.10167378104"/>
+  <xacro:shin_link name="l4_link" foot="l4_foot" y_sign="-1" cyl_yaw="-0.0399188725485"/>
+
+  <!-- The 8 servos, in firmware channel order (CH0..CH7) -->
+  <!-- CH0 R1 front-right hip: 90 sideways .. 175 forward -->
+  <xacro:servo name="R1" parent="base_link" child="r1_link" lower="90" upper="175"
+               xyz="0.0240966 -0.0206276 0.0179057" rpy="3.14159265359 0 0.785398163397"/>
+  <!-- CH1 R2 rear-right hip: 5 backward .. 90 sideways -->
+  <xacro:servo name="R2" parent="base_link" child="r2_link" lower="5" upper="90"
+               xyz="-0.0243034 -0.0206276 0.0179057" rpy="3.14159265359 0 -0.785398163397"/>
+  <!-- CH2 L1 front-left hip: 5 forward .. 90 sideways -->
+  <xacro:servo name="L1" parent="base_link" child="l1_link" lower="5" upper="90"
+               xyz="0.0240966 0.0301724 0.0179057" rpy="3.14159265359 0 2.35619449019"/>
+  <!-- CH3 L2 rear-left hip: 90 sideways .. 175 backward -->
+  <xacro:servo name="L2" parent="base_link" child="l2_link" lower="90" upper="175"
+               xyz="-0.0243034 0.0301724 0.0179057" rpy="3.14159265359 0 -2.35619449019"/>
+  <!-- CH4 R4 rear-right foot: 0 = down -->
+  <xacro:servo name="R4" parent="r2_link" child="r4_link" lower="0" upper="180"
+               xyz="-0.0207104 0.0313751 0.01779" rpy="1.57079632557 0 2.35619448904"/>
+  <!-- CH5 R3 front-right foot: 180 = down -->
+  <xacro:servo name="R3" parent="r1_link" child="r3_link" lower="0" upper="180"
+               xyz="-0.0207104 -0.0313751 0.01779" rpy="1.57079632557 0 0.785398164546"/>
+  <!-- CH6 L3 front-left foot: 0 = down -->
+  <xacro:servo name="L3" parent="l1_link" child="l3_link" lower="0" upper="180"
+               xyz="-0.0207104 0.0313751 0.01779" rpy="1.57079632557 0 2.35619448904"/>
+  <!-- CH7 L4 rear-left foot: 180 = down -->
+  <xacro:servo name="L4" parent="l2_link" child="l4_link" lower="0" upper="180"
+               xyz="-0.0207104 -0.0313751 0.01779" rpy="1.57079632557 0 0.785398164546"/>
+
+</robot>

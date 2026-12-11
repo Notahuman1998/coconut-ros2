@@ -17,7 +17,7 @@ def generate_launch_description():
 
     # Process the URDF file
     pkg_path = os.path.join(get_package_share_directory('coconut_ros2'))
-    xacro_file = os.path.join(pkg_path,'description','robot.urdf.xacro')
+    xacro_file = os.path.join(pkg_path,'description','coconut.urdf.xacro')
     robot_description_config = xacro.process_file(xacro_file).toxml()
     
     # Create a robot_state_publisher node
