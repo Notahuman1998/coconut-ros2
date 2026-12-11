@@ -8,7 +8,7 @@ find_package(ament_cmake_python REQUIRED)
 ament_python_install_package(${PROJECT_NAME})
 
 install(
-  DIRECTORY config description launch rviz
+  DIRECTORY config description launch meshes rviz
   DESTINATION share/${PROJECT_NAME}
 )
 

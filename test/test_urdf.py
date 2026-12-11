@@ -135,3 +135,123 @@ def test_swinging_a_hip_forward_moves_its_foot_forward(robot, channel, forward, 
     pose = list(STAND)
     pose[channel] = forward
     assert feet_mm(robot, pose)[foot][0] > feet_mm(robot, STAND)[foot][0] + 3
+
+
+# --- Visuals: the real 3D-printed parts ----------------------------------------------------
+# Legs: Sesame's STLs (millimetres). Body: Oreo's housing (metres, already placed as assembled).
+
+MESH_DIR = XACRO_FILE.parent.parent / 'meshes'
+PREFIX = 'package://coconut_ros2/meshes/'
+PARTS = {
+    'base_link': ['oreo/middle_block.stl'],
+    'bottom_cover': ['oreo/bottom_cover.stl'], 'top_shell': ['oreo/top_shell.stl'],
+    'neck_base': ['oreo/neck_base.stl'],
+    'r1_link': ['R1-v117.stl'], 'r2_link': ['R2-v117.stl'],
+    'l1_link': ['L1-v117.stl'], 'l2_link': ['L2-v117.stl'],
+    'r3_link': ['R3-v117.stl'], 'r4_link': ['R4-v117.stl'],
+    'l3_link': ['L3-v117.stl'], 'l4_link': ['L4-v117.stl'],
+}
+HIPS = ['R1', 'R2', 'L1', 'L2']
+
+
+def mesh_visuals(robot, link_name):
+    link = next(l for l in robot.findall('link') if l.get('name') == link_name)
+    return [v for v in link.findall('visual') if v.find('geometry/mesh') is not None]
+
+
+def mesh_points_m(visual):
+    """The mesh's vertices in its link frame, in metres (binary STL, scaled as the URDF says)."""
+    mesh = visual.find('geometry/mesh')
+    data = (MESH_DIR / mesh.get('filename')[len(PREFIX):]).read_bytes()
+    count = int.from_bytes(data[80:84], 'little')
+    triangles = np.frombuffer(data[84:84 + 50 * count],
+                              dtype=[('normal', '<3f4'), ('corners', '<9f4'), ('extra', '<u2')])
+    points = triangles['corners'].reshape(-1, 3).astype(float)
+    points = points * [float(v) for v in mesh.get('scale', '1 1 1').split()]
+    origin = visual.find('origin')
+    rotation = _rpy(*[float(v) for v in origin.get('rpy').split()])
+    return points @ rotation.T + [float(v) for v in origin.get('xyz').split()]
+
+
+def joint_xyz(robot, name):
+    joint = next(j for j in robot.findall('joint') if j.get('name') == name)
+    return np.array([float(v) for v in joint.find('origin').get('xyz').split()])
+
+
+def test_each_part_shows_its_printed_mesh(robot):
+    for link, files in PARTS.items():
+        meshes = [v.find('geometry/mesh') for v in mesh_visuals(robot, link)]
+        assert [m.get('filename') for m in meshes] == [PREFIX + f for f in files], link
+
+
+@pytest.mark.parametrize('link', sorted(PARTS))
+def test_every_part_is_robot_sized(robot, link):
+    # Sesame's STLs are in mm, Oreo's in metres: a wrong scale makes a part 1000 times off.
+    for visual in mesh_visuals(robot, link):
+        size = np.ptp(mesh_points_m(visual), axis=0).max()
+        assert 0.01 < size < 0.15, (link, size)
+
+
+def test_every_mesh_file_is_shipped_and_used():
+    used = sorted(f for files in PARTS.values() for f in files)
+    assert sorted(p.relative_to(MESH_DIR).as_posix() for p in MESH_DIR.rglob('*.stl')) == used
+
+
+# A visual origin that is wrong or mirrored puts a part centimetres away from its joints.
+
+@pytest.mark.parametrize('hip, foot_joint', [('R1', 'R3'), ('R2', 'R4'), ('L1', 'L3'), ('L2', 'L4')])
+def test_hip_part_reaches_both_of_its_servos(robot, hip, foot_joint):
+    points = mesh_points_m(mesh_visuals(robot, hip.lower() + '_link')[0])
+    for servo in [np.zeros(3), joint_xyz(robot, foot_joint)]:
+        assert np.linalg.norm(points - servo, axis=1).min() < 0.006, (hip, servo)
+
+
+@pytest.mark.parametrize('shin', ['R3', 'R4', 'L3', 'L4'])
+def test_shin_part_ends_at_its_foot(robot, shin):
+    points = mesh_points_m(mesh_visuals(robot, shin.lower() + '_link')[0])
+    foot = joint_xyz(robot, shin.lower() + '_foot_fixed')
+    assert np.linalg.norm(points - foot, axis=1).min() < 0.003
+
+
+def test_every_link_has_one_colour(robot):
+    # RViz2 paints every visual of a link with its first visual's material,
+    # so parts of another colour need a link of their own.
+    for link in robot.findall('link'):
+        colours = {v.find('material').get('name') for v in link.findall('visual')}
+        assert len(colours) <= 1, link.get('name')
+
+
+def body_part_points_m(robot, link_name):
+    """A body part's mesh vertices in base_link (the other body parts hang off it by fixed joints)."""
+    points = mesh_points_m(mesh_visuals(robot, link_name)[0])
+    if link_name == 'base_link':
+        return points
+    joint = next(j for j in robot.findall('joint') if j.find('child').get('link') == link_name)
+    assert joint.get('type') == 'fixed' and joint.find('parent').get('link') == 'base_link'
+    origin = joint.find('origin')
+    rotation = _rpy(*[float(v) for v in origin.get('rpy').split()])
+    return points @ rotation.T + [float(v) for v in origin.get('xyz').split()]
+
+
+def test_hips_sit_where_oreos_middle_block_holds_their_servos(robot):
+    # Coconut's hip servos sit in Oreo's middle block, further apart than in Sesame's frame.
+    # Fitting Sesame's hip part onto Oreo's assembled femurs gives 81.8 mm (front-rear) and
+    # 76.4 mm (left-right) between the servo shafts; a caliper on the real robot says ~80 mm.
+    hip = {h: joint_xyz(robot, h) for h in HIPS}
+    for a, b, mm in [('R1', 'R2', 81.8), ('L1', 'L2', 81.8), ('R1', 'L1', 76.4), ('R2', 'L2', 76.4)]:
+        assert np.linalg.norm(hip[a] - hip[b]) * 1000 == pytest.approx(mm, abs=0.5), (a, b)
+    block = body_part_points_m(robot, 'base_link')
+    for name, p in hip.items():   # inside the middle block's footprint
+        assert np.all(block.min(axis=0)[:2] < p[:2]) and np.all(p[:2] < block.max(axis=0)[:2]), name
+
+
+def test_body_parts_stack_up_centred_on_the_hips(robot):
+    bottom, block, top, neck = [body_part_points_m(robot, l)
+                                for l in ['bottom_cover', 'base_link', 'top_shell', 'neck_base']]
+    body = np.vstack([bottom, block, top, neck])
+    hips = np.array([joint_xyz(robot, h) for h in HIPS])
+    centre = (body.min(axis=0) + body.max(axis=0)) / 2
+    assert np.allclose(centre[:2], hips[:, :2].mean(axis=0), atol=0.003)
+    assert bottom[:, 2].max() <= block[:, 2].min() + 0.001   # bottom cover under the middle block
+    assert block[:, 2].max() <= top[:, 2].min() + 0.001      # top shell on top of it
+    assert neck[:, 2].max() > top[:, 2].max()                # neck base on top of everything
