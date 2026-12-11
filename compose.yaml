@@ -1,5 +1,6 @@
-# Start:   docker compose up -d          then open http://127.0.0.1:6080/
-# Stop:    docker compose down
+# Start:   docker compose up -d    (or: make up)    then open http://127.0.0.1:6080/
+# Stop:    docker compose down     (or: make down)
+name: coconut-ros2
 services:
   coconut:
     build:
@@ -7,9 +8,13 @@ services:
       dockerfile: docker/Dockerfile
     image: coconut-ros2:jazzy
     ports:
-      - "6080:80"          # browser desktop (noVNC)
+      # Browser desktop (noVNC). Only this Mac can open it: the image fills in the
+      # VNC password by itself, so never publish this port to the network.
+      - "127.0.0.1:6080:80"
     shm_size: 512m
     security_opt:
-      - seccomp=unconfined # needed by some GUI apps on Docker Desktop for Mac
+      - seccomp=unconfined   # needed by some GUI apps on Docker Desktop for Mac
+    environment:
+      - DISPLAY=:1           # the desktop's screen, so RViz opens in the browser tab
     volumes:
       - .:/ws/src/coconut_ros2

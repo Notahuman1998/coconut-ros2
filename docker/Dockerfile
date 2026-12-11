@@ -9,5 +9,5 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # The package itself is mounted at /ws/src/coconut_ros2 (see compose.yaml).
-RUN mkdir -p /ws/src
+RUN mkdir -p /ws/src && chown -R 1000:1000 /ws   # 1000 = user "ubuntu" (desktop user)
 WORKDIR /ws
