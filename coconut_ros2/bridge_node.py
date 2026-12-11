@@ -4,8 +4,10 @@
     robot  GET /api/studio/pose  <--(command_hz)--  /coconut/joint_commands  (sensor_msgs/JointState)
 
 The angles are the ones the robot was told to go to (its servos give no feedback).
-The robot clamps every pose itself; the bridge clamps too, and sends a pose only when it
-differs from the last one sent (or, before the first send, from the robot's own pose).
+The robot clamps every pose itself; the bridge clamps too. Commands wait until the robot's
+pose is known, and a pose is sent only when the command changes: the first one only if it
+differs from the robot's pose, later ones only if they differ from the previous command.
+So sliders left alone never fight the robot (a wave from its phone page, a gait).
 """
 import http.client
 import urllib.request
@@ -15,8 +17,7 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
 
-from coconut_ros2.joint_map import (CHANNEL_NAMES, STAND_POSE_DEG, command_to_deg, deg_to_rad,
-                                    parse_live, pose_query)
+from coconut_ros2.joint_map import CHANNEL_NAMES, command_to_deg, deg_to_rad, parse_live, pose_query
 
 # What can go wrong talking to the robot: no route / timeout / refused (OSError, incl. HTTP
 # error codes), a broken HTTP reply, or a reply that is not Coconut's JSON (ValueError).
@@ -37,7 +38,7 @@ class CoconutBridge(Node):
 
         self._robot_deg = None   # last pose read from the robot
         self._target = None      # last pose asked for on /coconut/joint_commands
-        self._last_sent = None   # last pose sent to the robot
+        self._pending = False    # the target changed and has not reached the robot yet
 
         self._joint_pub = self.create_publisher(JointState, 'joint_states', 10)
         self.create_subscription(JointState, 'coconut/joint_commands', self.on_command, 10)
@@ -66,16 +67,20 @@ class CoconutBridge(Node):
         return True
 
     def on_command(self, msg: JointState) -> None:
-        """A new target. Joints the message leaves out keep the last target (or the robot's pose)."""
-        base = self._target or self._robot_deg or list(STAND_POSE_DEG)
-        self._target = command_to_deg(msg.name, msg.position, base, self.zero_offsets_deg)
+        """A new target. Joints the message leaves out keep the previous target."""
+        if self._robot_deg is None:
+            self.get_logger().warning('No pose from the robot yet: command ignored',
+                                      throttle_duration_sec=WARN_EVERY_S)
+            return
+        previous = self._target if self._target is not None else self._robot_deg
+        target = command_to_deg(msg.name, msg.position, previous, self.zero_offsets_deg)
+        if target != previous:
+            self._pending = True
+        self._target = target
 
     def send_pending(self) -> bool:
         """Send the target to the robot if it changed. False if nothing was sent."""
-        if self._target is None:
-            return False
-        reference = self._last_sent if self._last_sent is not None else self._robot_deg
-        if self._target == reference:
+        if not self._pending:
             return False
         try:
             self._get('/api/studio/pose?' + pose_query(self._target))
@@ -83,7 +88,7 @@ class CoconutBridge(Node):
             self.get_logger().warning(f'Could not send a pose to {self.robot_url}: {err}',
                                       throttle_duration_sec=WARN_EVERY_S)
             return False
-        self._last_sent = list(self._target)
+        self._pending = False
         return True
 
 

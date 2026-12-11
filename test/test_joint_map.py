@@ -34,6 +34,9 @@ def test_parse_live_accepts_bytes():
     '<html>500 Internal Server Error</html>',    # not JSON
     '{"pose":[1,2,3,4,5,6,7,"x"]}',              # not a number
     '[1,2,3,4,5,6,7,8]',                         # JSON, but not an object
+    '{"pose":[1e400,45,45,135,0,180,0,180]}',    # too big: Python reads it as infinity
+    '{"pose":[Infinity,45,45,135,0,180,0,180]}', # infinity
+    '{"pose":[NaN,45,45,135,0,180,0,180]}',      # not a number
 ])
 def test_parse_live_rejects_bad_replies(bad):
     with pytest.raises(ValueError):
@@ -88,3 +91,9 @@ def test_command_rounds_to_nearest_degree():
 
 def test_pose_query_stand():
     assert pose_query(STAND_POSE_DEG) == 'a=135,45,45,135,0,180,0,180'
+
+
+@pytest.mark.parametrize('huge', [1e308, -1e308])
+def test_command_too_big_to_be_an_angle_is_ignored(huge):
+    """degrees(1e308) is infinity: it must be skipped like NaN, not crash the node."""
+    assert command_to_deg(['R1'], [huge], STAND) == STAND

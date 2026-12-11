@@ -33,8 +33,9 @@ def parse_live(body) -> list:
     pose = data.get('pose') if isinstance(data, dict) else None
     if not isinstance(pose, list) or len(pose) != 8:
         raise ValueError(f'reply has no "pose" with 8 angles: {body[:60]!r}')
-    if not all(isinstance(a, (int, float)) and not isinstance(a, bool) for a in pose):
-        raise ValueError(f'"pose" has a value that is not a number: {pose!r}')
+    if not all(isinstance(a, (int, float)) and not isinstance(a, bool) and math.isfinite(a)
+               for a in pose):
+        raise ValueError(f'"pose" has a value that is not a finite number: {pose!r}')
     return [int(round(a)) for a in pose]
 
 
@@ -58,10 +59,12 @@ def command_to_deg(names: Sequence[str], positions: Sequence[float],
     """
     target = [float(a) for a in current_deg]
     for name, rad in zip(names, positions):
-        if name not in CHANNEL_NAMES or not math.isfinite(rad):
+        if name not in CHANNEL_NAMES:
             continue
         ch = CHANNEL_NAMES.index(name)
-        target[ch] = math.degrees(rad) + zero_offsets_deg[ch]
+        deg = math.degrees(rad) + zero_offsets_deg[ch]
+        if math.isfinite(deg):          # skips NaN, infinity, and radians too big to convert
+            target[ch] = deg
     return clamp_deg(target)
 
 

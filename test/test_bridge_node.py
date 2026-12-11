@@ -161,13 +161,49 @@ def test_robot_offline_does_not_raise_and_recovers():
         assert bridge.poll_once() is False
         bridge.on_command(JointState(name=['R1'], position=[math.radians(100)]))
         assert bridge.send_pending() is False        # robot away: nothing sent, no crash
-        httpd = serve(FakeRobot(demo=False), port=port)
+        robot = FakeRobot(demo=False)
+        httpd = serve(robot, port=port)
         try:
             assert bridge.poll_once() is True         # robot back
-            assert bridge.send_pending() is True      # the pending command still goes out
+            assert bridge.send_pending() is False     # a command from before the robot's pose was known is dropped
+            assert robot.live_json()['cmd'] == ''
+            bridge.on_command(JointState(name=['R1'], position=[math.radians(100)]))
+            assert bridge.send_pending() is True      # a new command goes out
         finally:
             httpd.shutdown()
             httpd.server_close()
+    finally:
+        bridge.destroy_node()
+
+
+def test_command_before_the_first_pose_sends_nothing(fake):
+    """Drive mode starting while the robot's first reply is still on its way must not move it."""
+    robot, url = fake
+    bridge = make_bridge(url)
+    try:
+        bridge.on_command(JointState(name=NAMES, position=[math.radians(a) for a in STAND]))
+        assert bridge.send_pending() is False
+        assert robot.live_json()['cmd'] == ''
+    finally:
+        bridge.destroy_node()
+
+
+def test_idle_sliders_do_not_fight_the_robot(fake):
+    """The robot moves on its own (Wave from its phone page) while the sliders sit still at
+    stand and keep republishing it: the bridge must not send stand and cancel the move."""
+    robot, url = fake
+    bridge = make_bridge(url)
+    stand_cmd = JointState(name=NAMES, position=[math.radians(a) for a in STAND])
+    wave = [100, 45, 45, 90, 80, 180, 165, 180]
+    try:
+        assert bridge.poll_once() is True
+        bridge.on_command(stand_cmd)
+        assert bridge.send_pending() is False
+        robot.handle_pose('a=' + ','.join(map(str, wave)))   # the robot waves by itself
+        assert bridge.poll_once() is True
+        bridge.on_command(stand_cmd)                         # sliders untouched, republished
+        assert bridge.send_pending() is False
+        assert robot.live_json()['pose'] == wave
     finally:
         bridge.destroy_node()
 
