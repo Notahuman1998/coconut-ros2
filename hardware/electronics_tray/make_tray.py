@@ -42,6 +42,7 @@ XIAO_LIFT = 9.0        # board bottom above the tray floor (room for wires solde
 XIAO_LEDGE_W = 8.0     # width of the ledges, stop and lip, centred (clear of the edge pins)
 XIAO_LIP = 0.8         # how far the front lip reaches over the board
 XIAO_TIE_DX = 0.0      # zip-tie position, from the middle of the board along X
+XIAO_ANTENNA_SIDE = -1 # front corner where the antenna coax leaves: -1 = right (-Y), 1 = left (+Y)
 
 # MPU6050 GY-521, X arrow forward, header row on the right (-Y) long edge
 MPU_L, MPU_W, MPU_T = 21.0, 16.0, 1.6
@@ -137,12 +138,14 @@ def build():
     # short side guides at the USB-end corners only (end before the first pin)
     for y0, y1 in ((yr - CLR - 1.2, yr - CLR), (yl + CLR, yl + CLR + 1.2)):
         adds.append(box(xb, y0, F, xb + 1.5, y1, zt - 0.2))
-    # short side guides at the front corners too (option B), so the front end can't
-    # swing sideways. They stop 1.5 mm from the front edge (before the first pin)
-    # and end 0.4 mm below the board top, so the antenna coax, which leaves the
-    # top of the board, passes over them on either side.
-    for y0, y1 in ((yr - CLR - 1.2, yr - CLR), (yl + CLR, yl + CLR + 1.2)):
-        adds.append(box(xf - 1.5, y0, F, xf, y1, zt - 0.4))
+    # one short guide at the front corner WITHOUT the antenna (option A), so the
+    # front end can't swing sideways while the antenna corner stays fully open.
+    # The antenna coax is at the front-right (-Y) corner (from the user's photo),
+    # so the guide is on the left (+Y). Set XIAO_ANTENNA_SIDE = 1 if it's on the left.
+    if XIAO_ANTENNA_SIDE < 0:
+        adds.append(box(xf - 1.5, yl + CLR, F, xf, yl + CLR + 1.2, zt - 0.2))
+    else:
+        adds.append(box(xf - 1.5, yr - CLR - 1.2, F, xf, yr - CLR, zt - 0.2))
     # zip-tie bridge under the board's middle: tunnel runs left-right (Y)
     tx = xb + XIAO_L / 2 + XIAO_TIE_DX
     adds.append(box(tx - 2.5, XIAO_Y - hw, F - 0.1, tx + 2.5, XIAO_Y + hw, F + 4.0))

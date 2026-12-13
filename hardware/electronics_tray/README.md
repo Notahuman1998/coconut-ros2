@@ -33,7 +33,7 @@ The STLs are in millimetres, in the robot's frame (X forward, Y left, Z up). Sli
 
 | Board | Size used (mm) | Held by |
 | :--- | :--- | :--- |
-| XIAO ESP32-S3 | 21 × 17.8, 9 mm above the floor | Cradle v2, made for wires soldered under the edge pins: 2 narrow ledges (8 mm wide) under the middle of the short ends, a solid stop and a lip over the middle of the front edge, short guides at all 4 corners, before the first pin (the front ones end below the board top so the antenna cable passes over), and a zip tie around the board. Both long sides and both front corners are open for wires and the antenna cable |
+| XIAO ESP32-S3 | 21 × 17.8, 9 mm above the floor | Cradle v2, made for wires soldered under the edge pins: 2 narrow ledges (8 mm wide) under the middle of the short ends, a solid stop and a lip over the middle of the front edge, short guides at both USB-end corners and at the front-left corner, before the first pin (the front-right corner, where the antenna cable leaves, stays fully open; if your antenna is on the left, set `XIAO_ANTENNA_SIDE = 1`), and a zip tie around the board. Both long sides and both front corners are open for wires and the antenna cable |
 | MPU6050 GY-521 | 21 × 16 | A pocket on a 7 mm pad with 1 mm of room on each side for wires, 2 M2 screws. The header (right) side has no wall, so wires can leave there; slot for header pins pointing down |
 | PCA9685 | 62.2 × 25.4, holes 56 × 19 | 4 posts, M2 screws |
 | LM2596 | 43.2 × 21, holes at 2 diagonal corners | 2 screw posts and 2 rests |
