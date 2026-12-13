@@ -137,6 +137,12 @@ def build():
     # short side guides at the USB-end corners only (end before the first pin)
     for y0, y1 in ((yr - CLR - 1.2, yr - CLR), (yl + CLR, yl + CLR + 1.2)):
         adds.append(box(xb, y0, F, xb + 1.5, y1, zt - 0.2))
+    # short side guides at the front corners too (option B), so the front end can't
+    # swing sideways. They stop 1.5 mm from the front edge (before the first pin)
+    # and end 0.4 mm below the board top, so the antenna coax, which leaves the
+    # top of the board, passes over them on either side.
+    for y0, y1 in ((yr - CLR - 1.2, yr - CLR), (yl + CLR, yl + CLR + 1.2)):
+        adds.append(box(xf - 1.5, y0, F, xf, y1, zt - 0.4))
     # zip-tie bridge under the board's middle: tunnel runs left-right (Y)
     tx = xb + XIAO_L / 2 + XIAO_TIE_DX
     adds.append(box(tx - 2.5, XIAO_Y - hw, F - 0.1, tx + 2.5, XIAO_Y + hw, F + 4.0))
