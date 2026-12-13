@@ -8,7 +8,7 @@ A **ROS 2 Jazzy** package for [Coconut](https://github.com/Notahuman1998/coconut
 
 ## ✨ What can it do?
 
-- 🦴 **Model:** a URDF of Coconut made of its real 3D-printed parts (Sesame legs, Oreo body), with its 8 servos as joints, named like the firmware's channels (`R1 R2 L1 L2 R4 R3 L3 L4`)
+- 🦴 **Model:** a URDF of Coconut made of its real 3D-printed parts (Sesame legs, Oreo body) and its 8 MG90S servos (simple shapes, each shaft on its joint), with the servos as joints, named like the firmware's channels (`R1 R2 L1 L2 R4 R3 L3 L4`)
 - 📡 **Follow:** the model moves with the real robot over Wi-Fi. **No firmware change**: it uses the robot's existing web API
 - 🎚️ **Drive:** RViz sliders move the real robot. The robot's own angle limits still protect the servos
 - 🧪 **No robot? No problem:** a fake robot answers the same web API and trots on its own
@@ -102,7 +102,7 @@ GET /api/studio/pose  ◀── ≤5 Hz ──  coconut_bridge ◀── /coconu
 make test
 ```
 
-That runs every test in the container (`colcon test` runs the same suite). Without Docker, `python3 -m pytest test/` runs the ones that need no ROS (Python 3.9 or newer). The model tests also run forward kinematics: in the stand pose, all four feet must sit at the same height in the four corners, and each joint must move its foot the right way. Each printed part must also sit on its own joints, so a mirrored part fails a test, and the hips must sit where Oreo's middle block holds their servos (82 × 76 mm apart).
+That runs every test in the container (`colcon test` runs the same suite). Without Docker, `python3 -m pytest test/` runs the ones that need no ROS (Python 3.9 or newer). The model tests also run forward kinematics: in the stand pose, all four feet must sit at the same height in the four corners, and each joint must move its foot the right way. Each printed part must also sit on its own joints, so a mirrored part fails a test, and the hips must sit where Oreo's middle block holds their servos (82 × 76 mm apart). Each servo body must sit in the part that holds it, with its shaft on its joint's axis in every pose.
 
 ## 🛣️ Next
 

@@ -18,6 +18,9 @@
   Oreo feet), 81.8 x 76.4 mm apart, checked with a caliper on the real robot (~80 mm). Their
   rotations are unchanged: Oreo's CAD then shows the hips at 135/45/45/135 deg, the stand pose.
 
+  Servos: the 8 MG90S bodies are simple shapes (see the end of this file), the hip servos in the
+  middle block and the knee servos in the shins, each with its shaft on its joint axis.
+
   Other changes: root link "base" is called "base_link", joint limits are Coconut's own servo
   clamps (include/config.h in coconut-quadruped), there are no inertials yet, and parts of
   another colour sit on links of their own (RViz2 paints a whole link in one colour).
@@ -33,6 +36,8 @@
   <material name="coconut_black"><color rgba="0.10 0.10 0.11 1.0"/></material>
   <material name="coconut_white"><color rgba="0.92 0.92 0.90 1.0"/></material>
   <material name="coconut_foot"><color rgba="0.25 0.25 0.27 1.0"/></material>   <!-- contact-point marker -->
+  <!-- MG90S servos: real ones are black; dark blue-grey shows them against the black housing -->
+  <material name="coconut_servo"><color rgba="0.22 0.27 0.36 1.0"/></material>
 
   <!-- Every servo: MG90S, 0.18 N m, 600 deg/s (from sesame-ml) -->
   <xacro:property name="effort" value="0.18"/>
@@ -186,5 +191,48 @@
   <!-- CH7 L4 rear-left foot: 180 = down -->
   <xacro:servo name="L4" parent="l2_link" child="l4_link" lower="0" upper="180"
                xyz="-0.0207104 -0.0313751 0.01779" rpy="1.57079632557 0 0.785398164546"/>
+
+  <!-- The servo bodies: MG90S, drawn from simple shapes. The servo models in Sesame's and
+       Oreo's CAD belong to their makers (not under either licence), so none is shipped; the
+       sizes below were measured from Oreo's reference model (mm): case 22.5 x 12.2 x 22.5,
+       mounting tabs 32.1 long and 2.5 thick, a round top 4 high, spline 4.8 wide, 30 in all.
+       Frame: origin = the spline tip, z = out of the shaft, x = along the case, away from the
+       shaft (which sits 6.1 mm from the case end). Each is a link of its own (one colour). -->
+  <xacro:macro name="servo_shape" params="xyz *geometry">
+    <visual>
+      <origin xyz="${xyz}" rpy="0 0 0"/>
+      <geometry><xacro:insert_block name="geometry"/></geometry>
+      <material name="coconut_servo"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="mg90s" params="name parent xyz rpy">
+    <link name="${name}">
+      <xacro:servo_shape xyz="0.00515 0 -0.01875"><box size="0.0225 0.0122 0.0225"/></xacro:servo_shape>   <!-- case -->
+      <xacro:servo_shape xyz="0.00515 0 -0.01325"><box size="0.0321 0.0122 0.0025"/></xacro:servo_shape>   <!-- tabs -->
+      <xacro:servo_shape xyz="0 0 -0.0055"><cylinder radius="0.0061" length="0.004"/></xacro:servo_shape>  <!-- round top -->
+      <xacro:servo_shape xyz="0.0055 0 -0.0055"><cylinder radius="0.0029" length="0.004"/></xacro:servo_shape> <!-- its bump -->
+      <xacro:servo_shape xyz="0 0 -0.00175"><cylinder radius="0.0024" length="0.0035"/></xacro:servo_shape> <!-- spline -->
+    </link>
+    <joint name="${name}_fixed" type="fixed">
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <parent link="${parent}"/>
+      <child link="${name}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Placed as in Oreo's assembled CAD, then moved (2.3-2.5 mm, no tilt) so that every shaft
+       lies on its joint axis: the legs turn about the spline, as on the robot. -->
+  <!-- Hip servos lie in the middle block's pockets, shaft up, spline tip 3.3 mm above the hip
+       joint; the case reaches back toward the body's centre. They don't turn with the leg. -->
+  <xacro:mg90s name="r1_servo" parent="base_link" xyz="0.0407 -0.0382 0.02125" rpy="0 0 3.14159265359"/>
+  <xacro:mg90s name="r2_servo" parent="base_link" xyz="-0.0411 -0.0382 0.02125" rpy="0 0 0"/>
+  <xacro:mg90s name="l1_servo" parent="base_link" xyz="0.0407 0.0382 0.02125" rpy="0 0 3.14159265359"/>
+  <xacro:mg90s name="l2_servo" parent="base_link" xyz="-0.0411 0.0382 0.02125" rpy="0 0 0"/>
+  <!-- Knee servos sit in each shin's cage and turn with it; the shaft points out into the hip
+       part (its horn is screwed to it), spline tip 4.1 mm from the knee joint. -->
+  <xacro:mg90s name="r3_servo" parent="r3_link" xyz="0 0 0.0041" rpy="0 0 -1.57079632679"/>
+  <xacro:mg90s name="r4_servo" parent="r4_link" xyz="0 0 0.0041" rpy="0 0 1.57079632679"/>
+  <xacro:mg90s name="l3_servo" parent="l3_link" xyz="0 0 0.0041" rpy="0 0 1.57079632679"/>
+  <xacro:mg90s name="l4_servo" parent="l4_link" xyz="0 0 0.0041" rpy="0 0 -1.57079632679"/>
 
 </robot>

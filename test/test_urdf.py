@@ -79,27 +79,33 @@ def _about(axis, q):
     return np.eye(3) + math.sin(q) * K + (1 - math.cos(q)) * K @ K
 
 
+def _origin(element):
+    """An element's <origin> as a 4x4 transform."""
+    origin = element.find('origin')
+    m = np.eye(4)
+    m[:3, :3] = _rpy(*[float(v) for v in origin.get('rpy', '0 0 0').split()])
+    m[:3, 3] = [float(v) for v in origin.get('xyz').split()]
+    return m
+
+
+def link_pose(robot, link, pose_deg):
+    """A link's frame in base_link (metres) for a pose in servo degrees (channel order)."""
+    joint = next((j for j in robot.findall('joint') if j.find('child').get('link') == link), None)
+    if joint is None:
+        return np.eye(4)
+    m = _origin(joint)
+    if joint.get('type') == 'revolute':
+        spin = np.eye(4)
+        spin[:3, :3] = _about([float(v) for v in joint.find('axis').get('xyz').split()],
+                              math.radians(dict(zip(NAMES, pose_deg))[joint.get('name')]))
+        m = m @ spin
+    return link_pose(robot, joint.find('parent').get('link'), pose_deg) @ m
+
+
 def feet_mm(robot, pose_deg):
     """Foot positions in base_link (mm) for a pose in servo degrees (channel order)."""
-    angle = dict(zip(NAMES, pose_deg))
-    by_child = {j.find('child').get('link'): j for j in robot.findall('joint')}
-
-    def transform(link):
-        if link not in by_child:
-            return np.eye(4)
-        j = by_child[link]
-        origin = j.find('origin')
-        m = np.eye(4)
-        m[:3, :3] = _rpy(*[float(v) for v in origin.get('rpy', '0 0 0').split()])
-        m[:3, 3] = [float(v) for v in origin.get('xyz').split()]
-        if j.get('type') == 'revolute':
-            spin = np.eye(4)
-            spin[:3, :3] = _about([float(v) for v in j.find('axis').get('xyz').split()],
-                                  math.radians(angle[j.get('name')]))
-            m = m @ spin
-        return transform(j.find('parent').get('link')) @ m
-
-    return {f: transform(f)[:3, 3] * 1000 for f in ['r3_foot', 'l3_foot', 'r4_foot', 'l4_foot']}
+    return {f: link_pose(robot, f, pose_deg)[:3, 3] * 1000
+            for f in ['r3_foot', 'l3_foot', 'r4_foot', 'l4_foot']}
 
 
 def test_stand_pose_puts_feet_in_the_four_corners_at_one_height(robot):
@@ -255,3 +261,88 @@ def test_body_parts_stack_up_centred_on_the_hips(robot):
     assert bottom[:, 2].max() <= block[:, 2].min() + 0.001   # bottom cover under the middle block
     assert block[:, 2].max() <= top[:, 2].min() + 0.001      # top shell on top of it
     assert neck[:, 2].max() > top[:, 2].max()                # neck base on top of everything
+
+
+# --- Servo bodies: MG90S, drawn from simple shapes ------------------------------------------
+# The hip servos sit in the middle block and don't turn with the leg; the knee servos sit in
+# each shin's cage and turn with it. Every shaft must lie on its joint axis, or the leg would
+# visibly turn about a point beside the spline.
+
+SERVO_HOLDER = {'R1': 'base_link', 'R2': 'base_link', 'L1': 'base_link', 'L2': 'base_link',
+                'R4': 'r4_link', 'R3': 'r3_link', 'L3': 'l3_link', 'L4': 'l4_link'}
+POSES = {'stand': STAND, 'all 90': [90] * 8, 'knees 90': [135, 45, 45, 135, 90, 90, 90, 90]}
+CASE_CENTRE = [0.00515, 0, -0.01875, 1]   # in the servo's frame (origin = spline tip)
+
+
+def servo_joint(robot, channel):
+    return next(j for j in robot.findall('joint')
+                if j.find('child').get('link') == channel.lower() + '_servo')
+
+
+def joint_axis(robot, name, pose_deg):
+    """A revolute joint's axis in base_link: a point on it and its direction."""
+    joint = next(j for j in robot.findall('joint') if j.get('name') == name)
+    frame = link_pose(robot, joint.find('parent').get('link'), pose_deg) @ _origin(joint)
+    return frame[:3, 3], frame[:3, :3] @ [float(v) for v in joint.find('axis').get('xyz').split()]
+
+
+@pytest.mark.parametrize('channel', NAMES)
+def test_each_servo_body_sits_in_the_part_that_holds_it(robot, channel):
+    joint = servo_joint(robot, channel)
+    assert joint.get('type') == 'fixed'
+    assert joint.find('parent').get('link') == SERVO_HOLDER[channel]
+
+
+@pytest.mark.parametrize('pose', sorted(POSES))
+@pytest.mark.parametrize('channel', NAMES)
+def test_servo_shaft_lies_on_its_joint_axis(robot, channel, pose):
+    servo = link_pose(robot, channel.lower() + '_servo', POSES[pose])
+    point, axis = joint_axis(robot, channel, POSES[pose])
+    tip, shaft = servo[:3, 3], servo[:3, 2]
+    off_axis = (tip - point) - np.dot(tip - point, axis) * axis
+    assert np.linalg.norm(off_axis) < 0.0005             # the spline tip is on the axis
+    assert abs(np.dot(shaft, axis)) > 0.9999             # and the shaft along it
+    assert 0.002 < np.linalg.norm(tip - point) < 0.006   # next to this joint, not another one
+
+
+def servo_box_mm(robot, link_name):
+    """The bounding box of a servo's simple shapes in its own frame, in mm."""
+    link = next(l for l in robot.findall('link') if l.get('name') == link_name)
+    lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
+    for visual in link.findall('visual'):
+        assert visual.find('origin').get('rpy') == '0 0 0'   # cylinders stand along the shaft
+        centre = np.array([float(v) for v in visual.find('origin').get('xyz').split()])
+        box, cylinder = visual.find('geometry/box'), visual.find('geometry/cylinder')
+        if box is not None:
+            half = np.array([float(v) for v in box.get('size').split()]) / 2
+        else:
+            r = float(cylinder.get('radius'))
+            half = np.array([r, r, float(cylinder.get('length')) / 2])
+        lo, hi = np.minimum(lo, centre - half), np.maximum(hi, centre + half)
+    return lo * 1000, hi * 1000
+
+
+@pytest.mark.parametrize('channel', NAMES)
+def test_servo_body_is_an_mg90s(robot, channel):
+    # 32.1 mm long with its mounting tabs, 12.2 wide, 30 tall up to the spline tip (the origin)
+    lo, hi = servo_box_mm(robot, channel.lower() + '_servo')
+    assert hi - lo == pytest.approx([32.1, 12.2, 30.0], abs=0.1)
+    assert hi[2] == pytest.approx(0.0, abs=1e-6)
+
+
+@pytest.mark.parametrize('channel', HIPS)
+def test_hip_servo_lies_in_the_middle_block(robot, channel):
+    servo = link_pose(robot, channel.lower() + '_servo', STAND)
+    case = (servo @ CASE_CENTRE)[:3]
+    block = body_part_points_m(robot, 'base_link')
+    assert np.all(block.min(axis=0)[:2] < case[:2]) and np.all(case[:2] < block.max(axis=0)[:2])
+    assert abs(case[0]) < abs(servo[0, 3])   # the case reaches toward the body's centre
+
+
+@pytest.mark.parametrize('channel', ['R3', 'R4', 'L3', 'L4'])
+def test_knee_servo_sits_in_its_shin_cage(robot, channel):
+    shin = mesh_points_m(mesh_visuals(robot, channel.lower() + '_link')[0])
+    case = (_origin(servo_joint(robot, channel)) @ CASE_CENTRE)[:3]
+    assert np.all(shin.min(axis=0) < case) and np.all(case < shin.max(axis=0))
+    foot = joint_xyz(robot, channel.lower() + '_foot_fixed')       # in the shin's frame, knee at 0
+    assert np.linalg.norm(case - foot) < np.linalg.norm(foot) - 0.005   # the case hangs toward the foot
