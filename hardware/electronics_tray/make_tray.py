@@ -38,11 +38,16 @@ CLR = 0.25             # clearance around each board
 XIAO_L, XIAO_W, XIAO_T = 21.0, 17.8, 1.2
 XIAO_BACK_X = -53.0    # board's USB edge (shell back wall inside is at -53.81)
 XIAO_Y = -13.1         # board centre, left/right
-XIAO_LIFT = 9.0        # board bottom above the tray floor (room for header pins)
+XIAO_LIFT = 9.0        # board bottom above the tray floor (room for wires soldered underneath)
+XIAO_LEDGE_W = 8.0     # width of the ledges, stop and lip, centred (clear of the edge pins)
+XIAO_LIP = 0.8         # how far the front lip reaches over the board
+XIAO_TIE_DX = 0.0      # zip-tie position, from the middle of the board along X
 
 # MPU6050 GY-521, X arrow forward, header row on the right (-Y) long edge
 MPU_L, MPU_W, MPU_T = 21.0, 16.0, 1.6
-MPU_X, MPU_Y = -8.0, -9.65    # board centre
+MPU_X, MPU_Y = -8.0, -10.3    # board centre
+MPU_CLR = 1.0                 # extra room around the board for soldered wires
+MPU_RIM_FRONT = 0.6           # thinner rim on the front (+X) side, clear of the buck converter
 MPU_PAD = 7.0                 # board bottom above the tray floor
 MPU_HOLE_IN = 2.6             # hole centres: this far in from the short edges and the +Y long edge
 
@@ -109,45 +114,50 @@ def build():
         cuts.append(box(TRAY_X[0] - 1, sy * BACK_NOTCH[1], DECK_Z - 1, BACK_NOTCH[0], sy * 30, F + 1))
         cuts.append(box(FRONT_NOTCH[0], sy * FRONT_NOTCH[1], DECK_Z - 1, TRAY_X[1] + 1, sy * 30, F + 1))
 
-    # ---- XIAO cradle
+    # ---- XIAO cradle v2: made for wires soldered to the edge pins on the underside.
+    # Both long sides stay open, so wires can leave anywhere. The board rests on
+    # two narrow ledges centred under its short ends (clear of the corner pins and
+    # their solder blobs), is stopped in front by a solid wall in the middle only
+    # (both front corners open for the antenna coax and corner wires), and is held
+    # down by a lip over the middle of the front edge plus a zip tie (or rubber
+    # band) around the board's middle, through a tunnel under it.
     xb, xf = XIAO_BACK_X, XIAO_BACK_X + XIAO_L
     yr, yl = XIAO_Y - XIAO_W / 2, XIAO_Y + XIAO_W / 2
     zb = F + XIAO_LIFT                  # board bottom
     zt = zb + XIAO_T                    # board top
-    adds.append(box(xb, yr, F, xb + 1.8, yl, zb))           # back support (under the USB end)
-    adds.append(box(xf - 1.8, yr, F, xf, yl, zb))           # front support
+    hw = XIAO_LEDGE_W / 2
+    adds.append(box(xb, XIAO_Y - hw, F, xb + 2.0, XIAO_Y + hw, zb))   # back ledge (under the USB end)
+    adds.append(box(xf - 2.0, XIAO_Y - hw, F, xf, XIAO_Y + hw, zb))   # front ledge
     # solid stop in front of the board: takes the force of plugging in the cable
     sx0 = xf + CLR
-    adds.append(box(sx0, yr - CLR - 1.3, F, sx0 + 2.4, yl + CLR + 1.3, zt + CLR + 1.2))
-    # brace behind the stop
-    adds.append(box(sx0 + 2.4, XIAO_Y - 1.5, F, sx0 + 6.0, XIAO_Y + 1.5, zb))
-    # lips over the front corners (board slides under them)
-    for y0, y1 in ((yr - CLR, yr + 2.5), (yl - 2.5, yl + CLR)):
-        adds.append(box(xf - 1.0, y0, zt + CLR, sx0, y1, zt + CLR + 1.2))
-    # side guides at the front corners
-    for y0, y1 in ((yr - CLR - 1.3, yr - CLR), (yl + CLR, yl + CLR + 1.3)):
-        adds.append(box(xf - 4.0, y0, F, sx0, y1, zt))
-    # snap arms at the back corners, with round hooks over the board's top edge
-    for side, y0, y1, yin in ((-1, yr - CLR - 1.3, yr - CLR, yr - CLR), (1, yl + CLR, yl + CLR + 1.3, yl + CLR)):
-        hz = zt + CLR + 0.85
-        adds.append(box(xb + 0.4, y0, F, xb + 2.6, y1, hz))
-        adds.append(hcyl((xb + 0.4, yin, hz), (xb + 2.6, yin, hz), 1.6))
+    adds.append(box(sx0, XIAO_Y - hw, F, sx0 + 2.4, XIAO_Y + hw, zt + CLR + 1.2))
+    adds.append(box(sx0 + 2.4, XIAO_Y - 1.5, F, sx0 + 6.0, XIAO_Y + 1.5, zb))   # brace
+    # lip over the middle of the front edge (slide the board in under it)
+    adds.append(box(xf - XIAO_LIP, XIAO_Y - hw, zt + CLR, sx0, XIAO_Y + hw, zt + CLR + 1.2))
+    # short side guides at the USB-end corners only (end before the first pin)
+    for y0, y1 in ((yr - CLR - 1.2, yr - CLR), (yl + CLR, yl + CLR + 1.2)):
+        adds.append(box(xb, y0, F, xb + 1.5, y1, zt - 0.2))
+    # zip-tie bridge under the board's middle: tunnel runs left-right (Y)
+    tx = xb + XIAO_L / 2 + XIAO_TIE_DX
+    adds.append(box(tx - 2.5, XIAO_Y - hw, F - 0.1, tx + 2.5, XIAO_Y + hw, F + 4.0))
+    cuts.append(box(tx - 1.8, XIAO_Y - hw - 1, F - 0.2, tx + 1.8, XIAO_Y + hw + 1, F + 2.0))
 
     # ---- MPU6050 pad with a pocket rim
     mx0, mx1 = MPU_X - MPU_L / 2, MPU_X + MPU_L / 2
     my0, my1 = MPU_Y - MPU_W / 2, MPU_Y + MPU_W / 2
     mzb = F + MPU_PAD
-    adds.append(box(mx0 - CLR - 1.2, my0 - CLR - 1.2, F, mx1 + CLR + 1.2, my1 + CLR + 1.2, mzb + MPU_T - 0.3))
-    cuts.append(box(mx0 - CLR, my0 - CLR, mzb, mx1 + CLR, my1 + CLR, mzb + 10))
+    # pad with a rim on 3 sides; the header (-Y) side has no rim, so wires can leave there
+    adds.append(box(mx0 - MPU_CLR - 1.2, my0 - MPU_CLR, F, mx1 + MPU_CLR + MPU_RIM_FRONT, my1 + MPU_CLR + 1.2, mzb + MPU_T - 0.3))
+    cuts.append(box(mx0 - MPU_CLR, my0 - MPU_CLR - 1, mzb, mx1 + MPU_CLR, my1 + MPU_CLR, mzb + 10))
     # header slot (pins pointing down), right (-Y) long edge, through the floor
     hy = my0 + 1.3
     cuts.append(box(mx0 + 0.3, hy - 1.5, DECK_Z - 1, mx1 - 0.3, hy + 1.5, mzb + 1))
     # finger notches to lift the board out
-    cuts.append(box(MPU_X - 3, my1, mzb - 1.5, MPU_X + 3, my1 + CLR + 2, mzb + 10))
+    cuts.append(box(MPU_X - 3, my1, mzb - 1.5, MPU_X + 3, my1 + MPU_CLR + 2, mzb + 10))
     for hx in (mx0 + MPU_HOLE_IN, mx1 - MPU_HOLE_IN):
         cuts.append(cyl(hx, my1 - MPU_HOLE_IN, F - 0.8, mzb + 1, PILOT_D))
     # X arrow on the pad side (raised): points forward
-    adds.append(box(mx1 + CLR + 1.2, MPU_Y - 0.6, F, mx1 + CLR + 4.0, MPU_Y + 0.6, F + 0.8))
+    adds.append(box(mx1 + MPU_CLR + MPU_RIM_FRONT, MPU_Y - 0.6, F, mx1 + MPU_CLR + 3.4, MPU_Y + 0.6, F + 0.8))
 
     # ---- PCA9685 posts
     for hx in (PCA_X0 + PCA_HOLE_DX, PCA_X0 + PCA_L - PCA_HOLE_DX):

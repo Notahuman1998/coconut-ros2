@@ -9,6 +9,7 @@ A removable printed tray for Coconut's boards. It sits on the deck of Oreo's mid
 | `coconut_electronics_tray.stl` | The tray (print this) |
 | `top_shell_usb.stl` | Oreo's top shell with a USB-C cut-out in the back wall (print this in place of `top_shell.stl`) |
 | `make_tray.py` | Fusion 360 script that builds the tray. Every size is a number at the top of the file |
+| `check_and_export.py` | Rebuilds the tray in Fusion, checks the fit against Oreo's parts and writes the tray STL |
 | `tray.png`, `usb_cutout_back.png` | Pictures |
 
 The Fusion file (`coconut_electronics_tray.f3d`, 8 MB) is not in git: run `make_tray.py` to rebuild the tray.
@@ -32,8 +33,8 @@ The STLs are in millimetres, in the robot's frame (X forward, Y left, Z up). Sli
 
 | Board | Size used (mm) | Held by |
 | :--- | :--- | :--- |
-| XIAO ESP32-S3 | 21 × 17.8, 9 mm above the floor | Cradle: a solid stop in front, 2 lips over the front corners, 2 snap hooks at the back corners |
-| MPU6050 GY-521 | 21 × 16 | A pocket on a 7 mm pad, 2 M2 screws. Slot for header pins pointing down |
+| XIAO ESP32-S3 | 21 × 17.8, 9 mm above the floor | Cradle v2, made for wires soldered under the edge pins: 2 narrow ledges (8 mm wide) under the middle of the short ends, a solid stop and a lip over the middle of the front edge, short guides at the USB-end corners, and a zip tie around the board. Both long sides and both front corners are open for wires and the antenna cable |
+| MPU6050 GY-521 | 21 × 16 | A pocket on a 7 mm pad with 1 mm of room on each side for wires, 2 M2 screws. The header (right) side has no wall, so wires can leave there; slot for header pins pointing down |
 | PCA9685 | 62.2 × 25.4, holes 56 × 19 | 4 posts, M2 screws |
 | LM2596 | 43.2 × 21, holes at 2 diagonal corners | 2 screw posts and 2 rests |
 
@@ -42,10 +43,10 @@ These sizes are typical; clones vary. **Check your boards against these numbers 
 ## Print settings
 
 - **Tray:** PETG if you have it (the buck converter gets warm), otherwise PLA.
-  - 0.2 mm layers, 3 walls, 20 % infill. No supports needed: the lips and hooks are small overhangs.
+  - 0.2 mm layers, 3 walls, 20 % infill. No supports needed: the lip and tunnels are small overhangs.
   - Print it flat, floor down. Expect roughly 1–1.5 h and 15–22 g.
 - **Top shell:** print as you printed Oreo's original. Only the back wall changed. The new hole is 13.5 × 8 mm with round corners and needs no support.
-- **Test first (optional, 15 min):** in the slicer, cut the tray to keep only the XIAO cradle (x < -28 mm) and check that the XIAO snaps in.
+- **Test first (optional, 15 min):** in the slicer, cut the tray to keep only the XIAO cradle (x < -28 mm) and check that the XIAO with its wires sits flat and slides under the lip.
 
 ## Fitting
 
@@ -53,8 +54,8 @@ These sizes are typical; clones vary. **Check your boards against these numbers 
    - **PCA9685:** servo header on the **outer (left) edge**.
    - **MPU6050:** **X arrow pointing forward** (a small raised bar in front of the pad marks the X direction). Header row on the right side.
    - **LM2596:** keep its adjustment screw on top and reachable.
-2. **XIAO:** slide the front end under the 2 lips, then press the USB end down until the 2 hooks click. To take it out, push the hooks outward.
-3. Tie the wires to the 3 zip-tie bridges. Run the buck-to-PCA power wires between the two ribs (the power lane).
+2. **XIAO:** USB-C to the back. Slide the far end under the lip, then lower the USB end onto its ledge between the 2 short guides. Thread a small zip tie (2.5 mm wide) or a rubber band through the tunnel under the board and around the board's middle, between the wires, and pull it snug. Route the antenna cable out of a front corner.
+3. Tie the wires to the 3 other zip-tie bridges. Run the buck-to-PCA power wires between the two ribs (the power lane).
 4. Put the tray on the middle block and put the top shell on.
    - The shell walls stop the tray from sliding.
    - The 2 pillars press it down onto the deck: no screws go into Oreo's parts.
@@ -63,8 +64,8 @@ These sizes are typical; clones vary. **Check your boards against these numbers 
 
 ## What was checked in Fusion
 
-- No overlap between the tray and the middle block or the top shell.
-- Rough boxes around each board and its tallest parts do not hit the shell, the tray or each other.
+- No overlap between the tray and the middle block or the top shell (0 mm³). Last checked 2026-12-13 with cradle v2.
+- Rough boxes around each board and its tallest parts do not hit the shell, the tray or each other. The only overlaps are by design: the XIAO's front lip (7.7 mm³) and the servo plugs below.
   - One near-touch: the tops of the outer row of servo plugs come within about 0.5 mm of the shell's sloping left wall. The cables bend inward, so this should be fine. If it rubs, lower `PCA_POST` or move the PCA inward with `PCA_Y0`.
 - The tray STL is watertight.
 
@@ -74,10 +75,10 @@ MPU6050 chip centre, X arrow forward, Z up:
 
 | From | X (forward) | Y (left) | Z (up) |
 | :--- | :--- | :--- | :--- |
-| Centre of the middle block (bounding box) | -7.5 mm | -9.6 mm | +18.9 mm |
-| `base_link` | -8.0 mm | -9.65 mm | +18.15 mm |
+| Centre of the middle block (bounding box) | -7.5 mm | -10.2 mm | +18.9 mm |
+| `base_link` | -8.0 mm | -10.3 mm | +18.15 mm |
 
-URDF: `<origin xyz="-0.0080 -0.00965 0.01815" rpy="0 0 0"/>`. Uncertainty is about ±2 mm, because the chip is not exactly at the centre of every GY-521.
+URDF: `<origin xyz="-0.0080 -0.0103 0.01815" rpy="0 0 0"/>`. Uncertainty is about ±2 mm, because the chip is not exactly at the centre of every GY-521.
 
 ## License
 
