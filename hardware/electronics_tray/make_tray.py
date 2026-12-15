@@ -49,7 +49,7 @@ RAIL_CAP = 1.6               # closed front end of each rail: the tray's stop
 # stay outside). Open at the bottom: the bottom cover is its floor.
 # The wall's middle (y -16..16) holds the bottom cover's screw holes, so it sits to one side.
 BATT_HOLE_Y = (16.7, 22.0)   # left side (+Y); use (-22.0, -16.7) for the right side
-BATT_HOLE_TOP = 43.1         # top of the opening (5 mm above the block's bottom edge at 38.1)
+BATT_HOLE_TOP = 48.0         # top of the opening (the deck plate starts at ~50)
 BATT_WALL_X = (-55.1, -42.8) # back wall, outside to inside
 
 # ---------------------------------------------------------------- boards
