@@ -6,7 +6,8 @@ Builds three parts (v3):
     along two dovetail rails and is stopped in front by the rails' end caps.
     With the top shell on, the shell's back wall locks it.
   - middle_block_rails: Oreo's middle block with the two rails added on its deck, and
-    an opening in its back wall for the battery's main and balance leads.
+    an opening in its back wall for the battery's main and balance leads, and the
+    pockets for the battery cover's hooks and snap (make_cover.py).
   - xiao_clamp: small screw-down clamp bar that holds the XIAO from above.
 
 Run it in Fusion 360 (Utilities > Add-Ins > Scripts > + > this file), or exec it
@@ -51,6 +52,17 @@ RAIL_CAP = 1.6               # closed front end of each rail: the tray's stop
 BATT_HOLE_Y = (16.7, 22.0)   # left side (+Y); use (-22.0, -16.7) for the right side
 BATT_HOLE_TOP = 48.0         # top of the opening (the deck plate starts at ~50)
 BATT_WALL_X = (-55.1, -42.8) # back wall, outside to inside
+
+# Battery cover latch (see make_cover.py): slide-on. Two L-hook pockets in the middle
+# block (front and back wall, where Oreo's cover screws were), each with a ledge the
+# cover's hook catches under after it slides forward by LATCH_SLIDE, plus a pocket for
+# the cover's snap barb, which stops it sliding back.
+LATCH_SLIDE = 2.4
+LATCH_HOOKS_X = [(43.0, 47.8, 50.8), (-52.4, -47.6, -44.6)]  # entry start, ledge start, undercut end
+LATCH_HOOK_Z = (40.6, 43.0)          # undercut height (the ledge is 38.1..40.6)
+LATCH_HOOK_HALF_W = 5.4
+LATCH_SLOT_FILL = (-47.0, -45.3, 6.0, 44.9)   # fill Oreo's back screw slot: x0, x1, half-width, top
+LATCH_BARB_POCKET = (-53.6, -51.2, -21.4, -14.6, 39.6)  # x0, x1, y0, y1, top
 
 # ---------------------------------------------------------------- boards
 CLR = 0.25             # clearance around each board
@@ -310,6 +322,26 @@ def battery_hole():
     return box(BATT_WALL_X[0] - 1, BATT_HOLE_Y[0], DECK_Z - 20, BATT_WALL_X[1] + 1, BATT_HOLE_Y[1], BATT_HOLE_TOP)
 
 
+def latch_fill():
+    """Material added back to the middle block: Oreo's back screw slot (it would split the ledge)."""
+    tmp, box, cyl = _tools()
+    x0, x1, hw, top = LATCH_SLOT_FILL
+    return [box(x0, -hw, DECK_Z - 15.7, x1, hw, top)]
+
+
+def latch_pockets():
+    """Cutters for the battery cover's hook pockets and snap-barb pocket in the middle block."""
+    tmp, box, cyl = _tools()
+    hw = LATCH_HOOK_HALF_W
+    out = []
+    for e0, l0, u1 in LATCH_HOOKS_X:
+        out.append(box(e0, -hw, DECK_Z - 20, l0, hw, LATCH_HOOK_Z[1]))           # entry, from below
+        out.append(box(l0 - 0.1, -hw, LATCH_HOOK_Z[0], u1, hw, LATCH_HOOK_Z[1]))  # undercut
+    x0, x1, y0, y1, top = LATCH_BARB_POCKET
+    out.append(box(x0, y0, DECK_Z - 20, x1, y1, top))
+    return out
+
+
 def build_clamp():
     """Clamp bar for the XIAO, in its fitted position."""
     tmp, box, cyl = _tools()
@@ -374,6 +406,10 @@ def run(context=None):
             m = tmp.copy(root.bRepBodies.item(i))
             tmp.booleanOperation(m, rails, adsk.fusion.BooleanTypes.UnionBooleanType)
             tmp.booleanOperation(m, battery_hole(), adsk.fusion.BooleanTypes.DifferenceBooleanType)
+            for f in latch_fill():
+                tmp.booleanOperation(m, f, adsk.fusion.BooleanTypes.UnionBooleanType)
+            for c in latch_pockets():
+                tmp.booleanOperation(m, c, adsk.fusion.BooleanTypes.DifferenceBooleanType)
             rails = m
             break
     _put(root, des, 'middle_block_rails', rails)

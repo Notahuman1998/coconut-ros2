@@ -9,13 +9,15 @@ A removable printed tray for Coconut's boards, so they are no longer held by loo
 | File | What |
 | :--- | :--- |
 | `coconut_electronics_tray.stl` | The tray (print this) |
-| `middle_block_rails.stl` | Oreo's middle block with the 2 slide rails on its deck and an opening in its back wall for the battery leads (print this in place of `middle_block.stl`) |
+| `middle_block_rails.stl` | Oreo's middle block with the 2 slide rails on its deck and an opening in its back wall for the battery leads, and the pockets for the battery cover's hooks and snap (print this in place of `middle_block.stl`) |
 | `xiao_clamp.stl` | Small clamp bar that screws down over the XIAO (print this) |
+| `bottom_cover_latch.stl` | Oreo's bottom cover, made slide-on with a snap: no screws (print this in place of `bottom_cover.stl`) |
+| `make_cover.py` | Fusion 360 script that builds the slide-on battery cover |
 | `top_shell_usb.stl` | Oreo's top shell with a USB-C opening in the back wall (print this in place of `top_shell.stl`) |
 | `make_shell.py` | Fusion 360 script that builds `top_shell_usb` (sizes at the top of the file) |
 | `make_tray.py` | Fusion 360 script that builds the tray, the clamp and the railed middle block. Every size is a number at the top of the file |
 | `check_and_export.py` | Rebuilds the parts in Fusion, checks the fit against Oreo's parts and writes the 3 STLs |
-| `tray.png`, `battery_opening.png` | Pictures |
+| `tray.png`, `battery_opening.png`, `battery_cover.png` | Pictures |
 
 The Fusion file (`coconut_electronics_tray.f3d`, 8 MB) is not in git: run `make_tray.py` to rebuild the tray.
 
@@ -54,6 +56,7 @@ These sizes are typical; clones vary. **Check your boards against these numbers 
   - 0.2 mm layers, 3 walls, 20 % infill. Print it flat, floor down. No supports: the 45° edges and the tunnels print fine.
 - **Middle block with rails:** print it as you printed Oreo's `middle_block.stl`, but the deck must face **up** so the rails print on top. The rails' lips are 45° overhangs: no support.
 - **XIAO clamp:** print it upside down (flat top on the bed), 100 % infill. About 5 minutes.
+- **Battery cover:** `bottom_cover_latch.stl`, bottom down, as Oreo's original. **PETG** if you can: the snap tongue bends every time you open it, and PLA can crack after many cycles. No supports: the hook lips are short (2.4 mm) overhangs.
 - **Top shell:** `top_shell_usb.stl`, printed as you printed Oreo's original. Only the back wall changed: the USB-C hole is 13.5 × 8 mm with round corners and needs no support.
 - **Test first (optional, 20 min):** in the slicer, cut a 20 mm slice off the back of the tray and of the middle block (x < -35 mm) and check that the tray slides on the rails without force and the XIAO and its clamp fit. The sideways gap is 0.2 mm (`RAIL_CLR`): if it's tight, raise it to 0.3.
 
@@ -66,7 +69,12 @@ These sizes are typical; clones vary. **Check your boards against these numbers 
 2. **XIAO:** USB-C to the back. Lay it on its 2 ledges between the guides, with the USB end against the back tabs. Put the clamp on top (the tooth over the front edge) and screw it to the block with 2 M2 screws (about 8 mm long). Tighten until the board doesn't move, no more. Route the antenna cable out of the front-right corner. The zip-tie tunnel under the board is still there as an extra if you want it.
 3. Tie the wires to the 3 zip-tie bridges. Run the buck-to-PCA power wires between the two ribs (the power lane).
 4. **Battery leads:** the battery sits in the middle block's bay, under the deck, closed by the bottom cover. Its main (XT30) and balance leads leave through the small opening in the block's back wall, low on the left (5.3 mm wide × 9.9 mm tall, `BATT_HOLE_Y`, `BATT_HOLE_TOP` in `make_tray.py`). It fits the wires, not the plugs: it's open at the bottom, so lay the wires in from below with the plugs already outside, then screw the bottom cover on; the cover closes it. Outside, connect the main lead to the electronics' XT30 and the LiPo alarm to the balance plug, as before.
-5. Slide the tray onto the middle block's rails **from the back**, until it stops against the rails' front end caps. Then put the top shell on: its back wall closes the rails, so the tray can't slide out. No screws go into Oreo's parts. The servo cables leave through the shell's side openings, as before.
+5. **Battery cover (no screws):** it slides on and clicks.
+   - **Close:** hold the cover flat under the block, about 2.4 mm further back than its closed place, so its 2 hooks go up into their pockets. Push it up and slide it forward until the tongue at the back right clicks.
+   - **Open:** press the small tab that sticks out at the back right (under the block) down, slide the cover back 2.4 mm and lower it.
+   - The 4 magnet pockets are still there. 5 × 2 mm magnets are optional: they help it sit tight.
+   - Check once on the robot that the hip servos and legs leave room for the cover's short slide.
+6. Slide the tray onto the middle block's rails **from the back**, until it stops against the rails' front end caps. Then put the top shell on: its back wall closes the rails, so the tray can't slide out. No screws go into Oreo's parts. The servo cables leave through the shell's side openings, as before.
 
 ## What was checked in Fusion
 
@@ -78,7 +86,8 @@ Last checked 2026-12-15 with v3 (rails, screw clamp, 4-post buck).
   - the back stop tabs, against the box's 0.6 mm allowance for the USB socket;
   - the servo plugs, below.
 - One near-touch: the tops of the outer row of servo plugs come within about 0.5 mm of the shell's sloping left wall. The cables bend inward, so this should be fine. If it rubs, lower `PCA_POST` or move the PCA inward with `PCA_Y0`.
-- All 3 STLs are watertight.
+- All the STLs are watertight.
+- Battery cover (2026-12-15): no overlap with the middle block when closed. During the slide only the snap barb touches the block (the tongue flexes 1.2 mm); dropping the closed cover by 0.5 mm puts both hook lips on their ledges, so the hooks carry it.
 
 ## IMU position (for the URDF `imu_link`)
 
@@ -93,8 +102,10 @@ URDF: `<origin xyz="-0.0125 -0.0103 0.01815" rpy="0 0 0"/>` (v3: the MPU moved 4
 
 ## License
 
-The tray and the changed top shell are made to fit Oreo's housing (github.com/grim0000/oreo, `hardware/assembly_parts/`, by Sunil J and the Oreo contributors). `top_shell_usb.stl` and `middle_block_rails.stl` are modified versions of Oreo's `top_shell.stl` and `middle_block.stl`. They, the tray, the clamp, `make_tray.py` and `make_shell.py` are released under the **CERN Open Hardware Licence v2 – Strongly Reciprocal (CERN-OHL-S-2.0)**; see [LICENSE](LICENSE) and Oreo's [NOTICE](NOTICE-oreo).
+The tray and the changed top shell are made to fit Oreo's housing (github.com/grim0000/oreo, `hardware/assembly_parts/`, by Sunil J and the Oreo contributors). `top_shell_usb.stl`, `middle_block_rails.stl` and `bottom_cover_latch.stl` are modified versions of Oreo's `top_shell.stl`, `middle_block.stl` and `bottom_cover.stl`. They, the tray, the clamp and the `make_*.py` scripts are released under the **CERN Open Hardware Licence v2 – Strongly Reciprocal (CERN-OHL-S-2.0)**; see [LICENSE](LICENSE) and Oreo's [NOTICE](NOTICE-oreo).
 
 Changes to Oreo's top shell (2026-12-13, NotahumanSs): cut a 13.5 × 8 mm USB-C opening (2 mm corner radius) through the back wall, centred at y = -13.1 mm, z = 67.6 mm.
 
-Changes to Oreo's middle block (2026-12-15, NotahumanSs): added two dovetail rails on the deck, along both long edges (x = -47 to 42.6 mm, |y| = 24.2 to 27 mm, 1.6 mm tall, 45° lip on the inner side, closed at the front end), for the sliding electronics tray; cut a battery lead opening through the back wall (y = 16.7 to 22 mm, from the bottom edge up to z = 48 mm).
+Changes to Oreo's middle block (2026-12-15, NotahumanSs): added two dovetail rails on the deck, along both long edges (x = -47 to 42.6 mm, |y| = 24.2 to 27 mm, 1.6 mm tall, 45° lip on the inner side, closed at the front end), for the sliding electronics tray; cut a battery lead opening through the back wall (y = 16.7 to 22 mm, from the bottom edge up to z = 48 mm); for the slide-on battery cover, filled the back screw slot and cut two hook pockets with ledges (front x = 43 to 50.8, back x = -52.4 to -44.6, |y| < 5.4) and a barb pocket (x = -53.6 to -51.2, y = -21.4 to -14.6).
+
+Changes to Oreo's bottom cover (2026-12-15, NotahumanSs): filled the 4 screw holes; added two L-hooks on top (front and back, 10 mm wide) and a snap tongue with a barb and a finger tab at the back right, so the cover slides on and clicks instead of being screwed.
