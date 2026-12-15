@@ -1,8 +1,12 @@
 """Coconut electronics tray: Fusion 360 generator script.
 
-Builds a removable tray that sits on the Oreo middle block's top deck, inside
-the top shell, and holds the XIAO ESP32-S3, MPU6050 (GY-521), PCA9685 and
-LM2596 buck converter.
+Builds three parts (v3):
+  - electronics_tray: removable tray that holds the XIAO ESP32-S3, MPU6050
+    (GY-521), PCA9685 and LM2596 buck converter. It slides in from the back
+    along two dovetail rails and is stopped in front by the rails' end caps.
+    With the top shell on, the shell's back wall locks it.
+  - middle_block_rails: Oreo's middle block with the two rails added on its deck.
+  - xiao_clamp: small screw-down clamp bar that holds the XIAO from above.
 
 Run it in Fusion 360 (Utilities > Add-Ins > Scripts > + > this file), or exec it
 through the Fusion MCP. Change the board numbers below to your caliper values
@@ -22,14 +26,22 @@ import adsk.fusion
 DECK_Z = 53.8          # top of the middle block's deck (= bottom of the top shell)
 FLOOR_T = 2.0          # tray floor thickness
 CEILING_Z = 86.19      # inside of the top shell's roof
-PILLAR_GAP = 0.3       # gap between the hold-down pillars and the roof
 
 # Tray outline: inside the top shell walls (x -53.81..52.87, y -27.69..27.55)
 TRAY_X = (-53.2, 52.3)
-TRAY_Y = (-27.0, 26.9)
-# Corner notches for the shell's corner screw bosses
-BACK_NOTCH = (-47.0, 25.0)   # remove x < -47.0 where |y| > 25.0
-FRONT_NOTCH = (44.0, 23.5)   # remove x >  44.0 where |y| > 23.5
+TRAY_HALF_W = 24.0           # tray floor half-width at the top (above the dovetail)
+FRONT_NOTCH = (44.0, 23.5)   # remove x > 44.0 where |y| > 23.5 (shell's front screw bosses)
+
+# Dovetail slide: rails on the middle block's deck, a 45 deg bevel on the tray's long edges.
+# Tray edge: full width TAIL_W up to DECK_Z + TAIL_H, then 45 deg in to TRAY_HALF_W.
+TAIL_H = 0.8                 # straight part of the tray edge, from the deck
+TAIL_W = TRAY_HALF_W + 0.8   # tray half-width at the bottom
+RAIL_CLR = 0.2               # sideways gap between tray and rail
+RAIL_OUT = 27.0              # rail's outer face (shell inside is at |y| ~27.6 here)
+RAIL_TOP = DECK_Z + 1.6      # rail top: 0.4 below the tray floor top, so parts that
+                             # overhang the tray edge slide over the rail
+RAIL_X = (-47.0, 41.0)       # rail length (clear of the shell's corner bosses); open at the back
+RAIL_CAP = 1.6               # closed front end of each rail: the tray's stop
 
 # ---------------------------------------------------------------- boards
 CLR = 0.25             # clearance around each board
@@ -39,16 +51,20 @@ XIAO_L, XIAO_W, XIAO_T = 21.0, 17.8, 1.2
 XIAO_BACK_X = -53.0    # board's USB edge (shell back wall inside is at -53.81)
 XIAO_Y = -13.1         # board centre, left/right
 XIAO_LIFT = 9.0        # board bottom above the tray floor (room for wires soldered underneath)
-XIAO_LEDGE_W = 8.0     # width of the ledges, stop and lip, centred (clear of the edge pins)
-XIAO_LIP = 0.8         # how far the front lip reaches over the board
+XIAO_LEDGE_W = 8.0     # width of the ledges under the short ends, centred (clear of the edge pins)
+XIAO_TOP_H = 3.2       # tallest part on top = USB-C socket, above the PCB top (measure it!)
+XIAO_CLAMP_W = 8.0     # clamp bar width, centred: presses the USB socket and the front edge
+XIAO_CLAMP_T = 2.2     # clamp bar thickness
+XIAO_BLOCK = (6.0, 10.0)  # screw block in front of the board: depth (X), width (Y)
+XIAO_SCREW_DY = 2.8    # the two M2 clamp screws: +- this from the board centre line
 XIAO_TIE_DX = 0.0      # zip-tie position, from the middle of the board along X
 XIAO_ANTENNA_SIDE = -1 # front corner where the antenna coax leaves: -1 = right (-Y), 1 = left (+Y)
 
 # MPU6050 GY-521, X arrow forward, header row on the right (-Y) long edge
 MPU_L, MPU_W, MPU_T = 21.0, 16.0, 1.6
-MPU_X, MPU_Y = -8.0, -10.3    # board centre
+MPU_X, MPU_Y = -12.5, -10.3   # board centre (v3: 4.5 mm further back, away from the buck)
 MPU_CLR = 1.0                 # extra room around the board for soldered wires
-MPU_RIM_FRONT = 0.6           # thinner rim on the front (+X) side, clear of the buck converter
+MPU_RIM_FRONT = 0.6           # thinner rim on the front (+X) side
 MPU_PAD = 7.0                 # board bottom above the tray floor
 MPU_HOLE_IN = 2.6             # hole centres: this far in from the short edges and the +Y long edge
 
@@ -60,20 +76,18 @@ PCA_POST = 3.0                # board bottom above the tray floor
 
 # LM2596 buck converter, front right
 BUCK_L, BUCK_W = 43.2, 21.0
-BUCK_X0, BUCK_Y0 = 4.2, -23.6  # back-right corner of the board
-BUCK_HOLE_DX, BUCK_HOLE_DY = 3.5, 3.0   # two holes at diagonal corners
+BUCK_X0, BUCK_Y0 = 5.0, -23.6  # back-right corner of the board (v3: 0.8 mm forward, as far as the
+                               # sloping front wall allows; ~5.4 mm from the MPU rim)
+BUCK_HOLE_DX, BUCK_HOLE_DY = 3.5, 3.0   # hole centres in from the corners; screw posts at all 4,
+                                        # so either diagonal hole pattern fits
 BUCK_POST = 3.0
 
 # Screws: M2 self-tapping into printed posts
 PILOT_D = 1.7
 POST_D = 5.5
 
-# Hold-down pillars (the top shell presses the tray onto the deck)
-PILLARS = [(30.0, 17.0), (-24.9, -15.0)]
-PILLAR_D = 7.0
-
 # Zip-tie anchors: (x, y, tunnel axis 'x' or 'y')
-ANCHORS = [(-5.0, -23.5, 'x'), (-24.0, -4.0, 'y'), (20.0, -0.2, 'y')]
+ANCHORS = [(-2.0, -21.7, 'y'), (-28.5, -3.0, 'y'), (20.0, -0.2, 'y')]
 
 # Power lane (buck -> PCA V+): two ribs
 LANE_RIBS = [(18.0, 40.0, 3.0), (18.0, 40.0, 9.0)]   # x0, x1, y (rib starts at y, 1.2 wide)
@@ -101,52 +115,76 @@ def build():
         return tmp.createCylinderOrCone(tb(x * S, y * S, z0 * S), d / 2 * S,
                                         tb(x * S, y * S, z1 * S), d / 2 * S)
 
+    def wedge(x0, x1, ya, yb, za, zb, s, remove):
+        """Box x0..x1, |y| ya..yb (side s), za..zb with the triangle at the corner
+        `remove` (|y|, z) cut off along the diagonal. The YZ section must be square."""
+        w = box(x0, s * ya, za, x1, s * yb, zb)
+        yc, zc = (ya + yb) / 2, (za + zb) / 2
+        ny, nz = remove[0] - yc, remove[1] - zc
+        ln = (ny * ny + nz * nz) ** 0.5
+        ny, nz = s * ny / ln, nz / ln
+        H = 10.0
+        c = tb((x0 + x1) / 2 * S, (s * yc + ny * H / 2) * S, (zc + nz * H / 2) * S)
+        ob = adsk.core.OrientedBoundingBox3D.create(
+            c, adsk.core.Vector3D.create(1, 0, 0), adsk.core.Vector3D.create(0, nz, -ny),
+            (x1 - x0 + 2) * S, H * S, H * S)
+        tmp.booleanOperation(w, tmp.createBox(ob), adsk.fusion.BooleanTypes.DifferenceBooleanType)
+        return w
+
     def hcyl(p0, p1, d):
         return tmp.createCylinderOrCone(tb(*[v * S for v in p0]), d / 2 * S,
                                         tb(*[v * S for v in p1]), d / 2 * S)
 
     U = adsk.fusion.BooleanTypes.UnionBooleanType
     D = adsk.fusion.BooleanTypes.DifferenceBooleanType
-    body = box(TRAY_X[0], TRAY_Y[0], DECK_Z, TRAY_X[1], TRAY_Y[1], F)
+    body = box(TRAY_X[0], -TRAY_HALF_W, DECK_Z, TRAY_X[1], TRAY_HALF_W, F)
     adds, cuts = [], []
 
-    # corner notches
+    # dovetail edges (tails), only as far forward as the rails' end caps
+    tail_x1 = RAIL_X[1] - RAIL_CLR
+    zt0, zt1 = DECK_Z + TAIL_H, RAIL_TOP
+    for s in (1, -1):
+        adds.append(box(TRAY_X[0], s * TRAY_HALF_W, DECK_Z, tail_x1, s * TAIL_W, zt0))
+        adds.append(wedge(TRAY_X[0], tail_x1, TRAY_HALF_W, TAIL_W, zt0, zt1, s, (TAIL_W, zt1)))
+
+    # front notches for the shell's screw bosses
     for sy in (1, -1):
-        cuts.append(box(TRAY_X[0] - 1, sy * BACK_NOTCH[1], DECK_Z - 1, BACK_NOTCH[0], sy * 30, F + 1))
         cuts.append(box(FRONT_NOTCH[0], sy * FRONT_NOTCH[1], DECK_Z - 1, TRAY_X[1] + 1, sy * 30, F + 1))
 
-    # ---- XIAO cradle v2: made for wires soldered to the edge pins on the underside.
-    # Both long sides stay open, so wires can leave anywhere. The board rests on
-    # two narrow ledges centred under its short ends (clear of the corner pins and
-    # their solder blobs), is stopped in front by a solid wall in the middle only
-    # (both front corners open for the antenna coax and corner wires), and is held
-    # down by a lip over the middle of the front edge plus a zip tie (or rubber
-    # band) around the board's middle, through a tunnel under it.
+    # ---- XIAO holder v3: screw clamp. Made for wires soldered to the edge pins on
+    # the underside: both long sides stay open below the board. The board rests on
+    # two narrow ledges centred under its short ends. A separate clamp bar
+    # (xiao_clamp) presses the USB socket and the middle of the front edge down,
+    # screwed with 2x M2 to a block in front of the board. The block also takes the
+    # force of plugging the cable in; small tabs behind the back corners stop it
+    # from being pulled back.
     xb, xf = XIAO_BACK_X, XIAO_BACK_X + XIAO_L
     yr, yl = XIAO_Y - XIAO_W / 2, XIAO_Y + XIAO_W / 2
     zb = F + XIAO_LIFT                  # board bottom
     zt = zb + XIAO_T                    # board top
+    zs = zt + XIAO_TOP_H                # clamp seat (top of the screw block)
     hw = XIAO_LEDGE_W / 2
     adds.append(box(xb, XIAO_Y - hw, F, xb + 2.0, XIAO_Y + hw, zb))   # back ledge (under the USB end)
     adds.append(box(xf - 2.0, XIAO_Y - hw, F, xf, XIAO_Y + hw, zb))   # front ledge
-    # solid stop in front of the board: takes the force of plugging in the cable
+    # screw block in front of the board
     sx0 = xf + CLR
-    adds.append(box(sx0, XIAO_Y - hw, F, sx0 + 2.4, XIAO_Y + hw, zt + CLR + 1.2))
-    adds.append(box(sx0 + 2.4, XIAO_Y - 1.5, F, sx0 + 6.0, XIAO_Y + 1.5, zb))   # brace
-    # lip over the middle of the front edge (slide the board in under it)
-    adds.append(box(xf - XIAO_LIP, XIAO_Y - hw, zt + CLR, sx0, XIAO_Y + hw, zt + CLR + 1.2))
-    # short side guides at the USB-end corners only (end before the first pin)
-    for y0, y1 in ((yr - CLR - 1.2, yr - CLR), (yl + CLR, yl + CLR + 1.2)):
-        adds.append(box(xb, y0, F, xb + 1.5, y1, zt - 0.2))
-    # one short guide at the front corner WITHOUT the antenna (option A), so the
-    # front end can't swing sideways while the antenna corner stays fully open.
-    # The antenna coax is at the front-right (-Y) corner (from the user's photo),
-    # so the guide is on the left (+Y). Set XIAO_ANTENNA_SIDE = 1 if it's on the left.
+    bd, bw = XIAO_BLOCK
+    adds.append(box(sx0, XIAO_Y - bw / 2, F, sx0 + bd, XIAO_Y + bw / 2, zs))
+    for dy in (-XIAO_SCREW_DY, XIAO_SCREW_DY):
+        cuts.append(cyl(sx0 + bd / 2, XIAO_Y + dy, F + 1.0, zs + 1, PILOT_D))
+    # L-shaped guides at the USB-end corners: side guide + a small stop tab behind
+    # the corner (outside the USB plug's width)
+    for sgn, y0, y1 in ((-1, yr - CLR - 1.2, yr - CLR), (1, yl + CLR, yl + CLR + 1.2)):
+        adds.append(box(xb - 0.6, y0, F, xb + 1.5, y1, zt - 0.2))
+        yi = yr + 1.0 if sgn < 0 else yl - 1.0
+        adds.append(box(xb - 0.6, y0, F, xb - CLR / 2, yi, zt - 0.2))
+    # one short guide at the front corner WITHOUT the antenna, so the front end
+    # can't swing sideways while the antenna corner stays fully open
     if XIAO_ANTENNA_SIDE < 0:
         adds.append(box(xf - 1.5, yl + CLR, F, xf, yl + CLR + 1.2, zt - 0.2))
     else:
         adds.append(box(xf - 1.5, yr - CLR - 1.2, F, xf, yr - CLR, zt - 0.2))
-    # zip-tie bridge under the board's middle: tunnel runs left-right (Y)
+    # zip-tie bridge under the board's middle (optional extra): tunnel runs left-right (Y)
     tx = xb + XIAO_L / 2 + XIAO_TIE_DX
     adds.append(box(tx - 2.5, XIAO_Y - hw, F - 0.1, tx + 2.5, XIAO_Y + hw, F + 4.0))
     cuts.append(box(tx - 1.8, XIAO_Y - hw - 1, F - 0.2, tx + 1.8, XIAO_Y + hw + 1, F + 2.0))
@@ -166,7 +204,7 @@ def build():
     for hx in (mx0 + MPU_HOLE_IN, mx1 - MPU_HOLE_IN):
         cuts.append(cyl(hx, my1 - MPU_HOLE_IN, F - 0.8, mzb + 1, PILOT_D))
     # X arrow on the pad side (raised): points forward
-    adds.append(box(mx1 + MPU_CLR + MPU_RIM_FRONT, MPU_Y - 0.6, F, mx1 + MPU_CLR + 3.4, MPU_Y + 0.6, F + 0.8))
+    adds.append(box(mx1 + MPU_CLR + MPU_RIM_FRONT, MPU_Y - 0.6, F, mx1 + MPU_CLR + 2.6, MPU_Y + 0.6, F + 0.8))
 
     # ---- PCA9685 posts
     for hx in (PCA_X0 + PCA_HOLE_DX, PCA_X0 + PCA_L - PCA_HOLE_DX):
@@ -174,20 +212,11 @@ def build():
             adds.append(cyl(hx, hy2, F - 0.1, F + PCA_POST, POST_D))
             cuts.append(cyl(hx, hy2, F - 0.8, F + PCA_POST + 1, PILOT_D))
 
-    # ---- Buck posts: screw posts at two diagonal corners, plain rests at the others
-    b = [(BUCK_X0 + BUCK_HOLE_DX, BUCK_Y0 + BUCK_HOLE_DY, True),
-         (BUCK_X0 + BUCK_L - BUCK_HOLE_DX, BUCK_Y0 + BUCK_W - BUCK_HOLE_DY, True),
-         (BUCK_X0 + BUCK_HOLE_DX, BUCK_Y0 + BUCK_W - BUCK_HOLE_DY, False),
-         (BUCK_X0 + BUCK_L - BUCK_HOLE_DX, BUCK_Y0 + BUCK_HOLE_DY, False)]
-    for hx, hy2, screw in b:
-        adds.append(cyl(hx, hy2, F - 0.1, F + BUCK_POST, POST_D if screw else 4.0))
-        if screw:
+    # ---- Buck posts: screw posts with pilot holes at all 4 corners
+    for hx in (BUCK_X0 + BUCK_HOLE_DX, BUCK_X0 + BUCK_L - BUCK_HOLE_DX):
+        for hy2 in (BUCK_Y0 + BUCK_HOLE_DY, BUCK_Y0 + BUCK_W - BUCK_HOLE_DY):
+            adds.append(cyl(hx, hy2, F - 0.1, F + BUCK_POST, POST_D))
             cuts.append(cyl(hx, hy2, F - 0.8, F + BUCK_POST + 1, PILOT_D))
-
-    # ---- hold-down pillars (hollow, light)
-    for px, py in PILLARS:
-        adds.append(cyl(px, py, F - 0.1, CEILING_Z - PILLAR_GAP, PILLAR_D))
-        cuts.append(cyl(px, py, F + 1.0, CEILING_Z + 1, PILLAR_D - 2.4))
 
     # ---- zip-tie anchors: bridge 7 long, 4.5 wide, 3.6 tall, tunnel 3.4 x 1.8
     for ax, ay, axis in ANCHORS:
@@ -209,6 +238,82 @@ def build():
     return body
 
 
+def _tools():
+    tb = adsk.core.Point3D.create
+    tmp = adsk.fusion.TemporaryBRepManager.get()
+    S = 0.1
+
+    def box(x0, y0, z0, x1, y1, z1):
+        x0, x1 = min(x0, x1), max(x0, x1)
+        y0, y1 = min(y0, y1), max(y0, y1)
+        z0, z1 = min(z0, z1), max(z0, z1)
+        ob = adsk.core.OrientedBoundingBox3D.create(
+            tb((x0 + x1) / 2 * S, (y0 + y1) / 2 * S, (z0 + z1) / 2 * S),
+            adsk.core.Vector3D.create(1, 0, 0), adsk.core.Vector3D.create(0, 1, 0),
+            (x1 - x0) * S, (y1 - y0) * S, (z1 - z0) * S)
+        return tmp.createBox(ob)
+
+    def cyl(x, y, z0, z1, d):
+        return tmp.createCylinderOrCone(tb(x * S, y * S, z0 * S), d / 2 * S,
+                                        tb(x * S, y * S, z1 * S), d / 2 * S)
+    return tmp, box, cyl
+
+
+def build_rails():
+    """The two dovetail rails (joined to Oreo's middle block in run())."""
+    tmp, box, cyl = _tools()
+    U = adsk.fusion.BooleanTypes.UnionBooleanType
+    D = adsk.fusion.BooleanTypes.DifferenceBooleanType
+    S = 0.1
+    tb = adsk.core.Point3D.create
+    yi = TAIL_W + RAIL_CLR            # rail inner face (straight part)
+    ylip = TRAY_HALF_W + RAIL_CLR     # rail lip edge at the top
+    z0, z1 = DECK_Z + TAIL_H, RAIL_TOP
+    out = None
+    for s in (1, -1):
+        r = box(RAIL_X[0], s * yi, DECK_Z - 0.2, RAIL_X[1] + RAIL_CAP, s * RAIL_OUT, RAIL_TOP)
+        # lip: triangle over the tray's bevel (keep the upper-outer half of the square)
+        lip = box(RAIL_X[0], s * ylip, z0, RAIL_X[1], s * yi, z1)
+        yc, zc = (ylip + yi) / 2, (z0 + z1) / 2
+        ny, nz = ylip - yc, z0 - zc            # towards the corner to remove (inner, low)
+        ln = (ny * ny + nz * nz) ** 0.5
+        ny, nz = s * ny / ln, nz / ln
+        H = 10.0
+        ob = adsk.core.OrientedBoundingBox3D.create(
+            tb((RAIL_X[0] + RAIL_X[1]) / 2 * S, (s * yc + ny * H / 2) * S, (zc + nz * H / 2) * S),
+            adsk.core.Vector3D.create(1, 0, 0), adsk.core.Vector3D.create(0, nz, -ny),
+            (RAIL_X[1] - RAIL_X[0] + 2) * S, H * S, H * S)
+        tmp.booleanOperation(lip, tmp.createBox(ob), D)
+        tmp.booleanOperation(r, lip, U)
+        # front end cap: closes the dovetail, the tray's front stop
+        tmp.booleanOperation(r, box(RAIL_X[1], s * (TRAY_HALF_W + RAIL_CLR), DECK_Z - 0.2,
+                                    RAIL_X[1] + RAIL_CAP, s * RAIL_OUT, RAIL_TOP), U)
+        if out is None:
+            out = r
+        else:
+            tmp.booleanOperation(out, r, U)
+    return out
+
+
+def build_clamp():
+    """Clamp bar for the XIAO, in its fitted position."""
+    tmp, box, cyl = _tools()
+    U = adsk.fusion.BooleanTypes.UnionBooleanType
+    D = adsk.fusion.BooleanTypes.DifferenceBooleanType
+    xb, xf = XIAO_BACK_X, XIAO_BACK_X + XIAO_L
+    zt = F + XIAO_LIFT + XIAO_T
+    zs = zt + XIAO_TOP_H
+    sx0 = xf + CLR
+    bd, bw = XIAO_BLOCK
+    hw = XIAO_CLAMP_W / 2
+    c = box(xb + 0.5, XIAO_Y - hw, zs, sx0, XIAO_Y + hw, zs + XIAO_CLAMP_T)        # bar over the board
+    tmp.booleanOperation(c, box(sx0, XIAO_Y - bw / 2, zs, sx0 + bd, XIAO_Y + bw / 2, zs + XIAO_CLAMP_T), U)  # pad
+    tmp.booleanOperation(c, box(xf - 1.0, XIAO_Y - hw, zt + 0.05, sx0, XIAO_Y + hw, zs), U)  # front tooth
+    for dy in (-XIAO_SCREW_DY, XIAO_SCREW_DY):
+        tmp.booleanOperation(c, cyl(sx0 + bd / 2, XIAO_Y + dy, zs - 1, zs + XIAO_CLAMP_T + 1, 2.4), D)
+    return c
+
+
 def board_envelopes():
     """Rough boxes around each board and its tallest parts, for fit checks."""
     zb = F + XIAO_LIFT
@@ -222,22 +327,38 @@ def board_envelopes():
     }
 
 
-def run(context=None):
-    app = adsk.core.Application.get()
-    des = adsk.fusion.Design.cast(app.activeProduct)
-    root = des.rootComponent
+def _put(root, des, name, body):
     for i in range(root.bRepBodies.count - 1, -1, -1):
-        if root.bRepBodies.item(i).name == 'electronics_tray':
+        if root.bRepBodies.item(i).name == name:
             root.features.removeFeatures.add(root.bRepBodies.item(i))
-    body = build()
     if des.designType == adsk.fusion.DesignTypes.ParametricDesignType:
         bf = root.features.baseFeatures.add()
         bf.startEdit()
-        new = root.bRepBodies.add(body, bf)
+        root.bRepBodies.add(body, bf)
         bf.finishEdit()
-        bf.name = 'electronics_tray'
+        bf.name = name
         new = bf.bodies.item(0)
     else:
         new = root.bRepBodies.add(body)
-    new.name = 'electronics_tray'
+    new.name = name
     return new
+
+
+def run(context=None):
+    """Builds electronics_tray, xiao_clamp and middle_block_rails (the last needs
+    the body middle_block_brep: Oreo's middle_block.stl converted to a solid)."""
+    app = adsk.core.Application.get()
+    des = adsk.fusion.Design.cast(app.activeProduct)
+    root = des.rootComponent
+    tray = _put(root, des, 'electronics_tray', build())
+    _put(root, des, 'xiao_clamp', build_clamp())
+    rails = build_rails()
+    for i in range(root.bRepBodies.count):
+        if root.bRepBodies.item(i).name == 'middle_block_brep':
+            tmp = adsk.fusion.TemporaryBRepManager.get()
+            m = tmp.copy(root.bRepBodies.item(i))
+            tmp.booleanOperation(m, rails, adsk.fusion.BooleanTypes.UnionBooleanType)
+            rails = m
+            break
+    _put(root, des, 'middle_block_rails', rails)
+    return tray

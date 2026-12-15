@@ -1,4 +1,4 @@
-"""Rebuild the tray in Fusion 360, check the fit and write the tray STL.
+"""Rebuild the tray, clamp and railed middle block in Fusion 360, check the fit and write the STLs.
 
 Needs the Fusion design that make_tray.py was first run in, with the bodies
 top_shell_brep and middle_block_brep (Oreo's STLs converted to solids).
@@ -46,27 +46,40 @@ def run(_context):
         return round(a.volume * 1000, 2)
 
     shell, mid = body('top_shell_brep'), body('middle_block_brep')
+    clamp, block = body('xiao_clamp'), body('middle_block_rails')
     env = {k: box(*v) for k, v in ns['board_envelopes']().items()}
     r = {'tray_cm3': round(tray.volume, 2)}
-    if shell and mid:
+    if shell and block:
         r['tray/shell'] = inter(tray, shell)
-        r['tray/middle'] = inter(tray, mid)
+        r['tray/block'] = inter(tray, block)        # must be 0: the tray slides on the rails
+        r['block/shell'] = inter(block, shell)      # rails vs the shell's walls and bosses
+        r['clamp/shell'] = inter(clamp, shell)
         for k, v in env.items():
             r[k + '/shell'] = inter(v, shell)
+    r['clamp/tray'] = inter(clamp, tray)
     for k, v in env.items():
         r[k + '/tray'] = inter(v, tray)
+        r[k + '/clamp'] = inter(v, clamp)
     print(r)
 
-    # STL straight from Fusion's mesh (ExportManager's STL export wrote nothing here)
-    calc = tray.meshManager.createMeshCalculator()
+    # STLs straight from Fusion's mesh (ExportManager's STL export wrote nothing here)
+    for name, fname in (('electronics_tray', 'coconut_electronics_tray.stl'),
+                        ('xiao_clamp', 'xiao_clamp.stl'),
+                        ('middle_block_rails', 'middle_block_rails.stl')):
+        b = body(name)
+        if b:
+            write_stl(b, os.path.join(HERE, fname))
+
+
+def write_stl(b, path):
+    calc = b.meshManager.createMeshCalculator()
     calc.setQuality(adsk.fusion.TriangleMeshQualityOptions.HighQualityTriangleMesh)
     calc.surfaceTolerance = 0.002
     mesh = calc.calculate()
     c, idx = mesh.nodeCoordinatesAsDouble, mesh.nodeIndices
     n = len(idx) // 3
-    path = os.path.join(HERE, 'coconut_electronics_tray.stl')
     with open(path, 'wb') as f:
-        f.write(b'Coconut electronics tray (CERN-OHL-S-2.0) mm'.ljust(80, b' '))
+        f.write(b'Coconut (CERN-OHL-S-2.0) mm'.ljust(80, b' '))
         f.write(struct.pack('<I', n))
         for t in range(n):
             p = [[c[3 * idx[3 * t + k] + j] * 10 for j in range(3)] for k in range(3)]
