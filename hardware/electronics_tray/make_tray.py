@@ -45,10 +45,11 @@ RAIL_X = (-47.0, 41.0)       # rail length (clear of the shell's corner bosses);
 RAIL_CAP = 1.6               # closed front end of each rail: the tray's stop
 
 # Battery wire opening in the middle block's back wall (battery bay -> outside), for the
-# XT30 main lead and the balance lead. Open at the bottom: the bottom cover is its floor.
+# XT30 main lead and the balance lead (wires only: lay them in from below; the plugs
+# stay outside). Open at the bottom: the bottom cover is its floor.
 # The wall's middle (y -16..16) holds the bottom cover's screw holes, so it sits to one side.
-BATT_HOLE_Y = (14.0, 24.6)   # left side (+Y); use (-24.6, -14.0) for the right side
-BATT_HOLE_TOP = 48.0         # top of the opening (the deck plate starts at ~50)
+BATT_HOLE_Y = (16.7, 22.0)   # left side (+Y); use (-22.0, -16.7) for the right side
+BATT_HOLE_TOP = 43.1         # top of the opening (5 mm above the block's bottom edge at 38.1)
 BATT_WALL_X = (-55.1, -42.8) # back wall, outside to inside
 
 # ---------------------------------------------------------------- boards
