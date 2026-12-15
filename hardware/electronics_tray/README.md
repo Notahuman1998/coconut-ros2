@@ -6,16 +6,18 @@ A removable printed tray for Coconut's boards, so they are no longer held by loo
 
 ![Back of the top shell: USB-C opening and XT30 sleeve](shell_back_ports.png)
 
+![Back view: battery lead opening low on the left of the middle block](battery_opening.png)
+
 | File | What |
 | :--- | :--- |
 | `coconut_electronics_tray.stl` | The tray (print this) |
-| `middle_block_rails.stl` | Oreo's middle block with the 2 slide rails on its deck (print this in place of `middle_block.stl`) |
+| `middle_block_rails.stl` | Oreo's middle block with the 2 slide rails on its deck and an opening in its back wall for the battery leads (print this in place of `middle_block.stl`) |
 | `xiao_clamp.stl` | Small clamp bar that screws down over the XIAO (print this) |
 | `top_shell_ports.stl` | Oreo's top shell with a USB-C opening and an XT30 battery socket in the back wall (print this in place of `top_shell.stl`) |
 | `make_shell.py` | Fusion 360 script that builds `top_shell_ports` (sizes at the top of the file) |
 | `make_tray.py` | Fusion 360 script that builds the tray, the clamp and the railed middle block. Every size is a number at the top of the file |
 | `check_and_export.py` | Rebuilds the parts in Fusion, checks the fit against Oreo's parts and writes the 3 STLs |
-| `tray.png`, `shell_back_ports.png` | Pictures |
+| `tray.png`, `shell_back_ports.png`, `battery_opening.png` | Pictures |
 
 The Fusion file (`coconut_electronics_tray.f3d`, 8 MB) is not in git: run `make_tray.py` to rebuild the tray.
 
@@ -69,7 +71,8 @@ These sizes are typical; clones vary. **Check your boards against these numbers 
    - The battery's main lead plugs in from behind. The LiPo alarm stays on the battery's balance lead, outside: it never needs to come in.
    - The socket is 10.5 × 5.5 mm (`XT30_W`, `XT30_H` + `XT30_CLR` in `make_shell.py`). If your XT30 is loose or won't go in, change those numbers and rebuild the shell.
    - To lift the shell off, unplug the battery first. The shell stays tied to the inside by the short pigtail, so leave it a few cm of slack.
-5. Slide the tray onto the middle block's rails **from the back**, until it stops against the rails' front end caps. Then put the top shell on: its back wall closes the rails, so the tray can't slide out. No screws go into Oreo's parts. The servo cables leave through the shell's side openings, as before.
+5. **Battery leads:** the battery sits in the middle block's bay, under the deck, closed by the bottom cover. Its main (XT30) and balance leads leave through the opening in the block's back wall, low on the left (10.6 × 9.9 mm, `BATT_HOLE_Y`, `BATT_HOLE_TOP` in `make_tray.py`). The opening is open at the bottom, so you can lay the wires in from below before you screw the bottom cover on; the cover closes it. The connectors also fit through it one at a time (turn the balance plug on its side). Outside, plug the main lead into the robot's XT30 and the LiPo alarm into the balance plug.
+6. Slide the tray onto the middle block's rails **from the back**, until it stops against the rails' front end caps. Then put the top shell on: its back wall closes the rails, so the tray can't slide out. No screws go into Oreo's parts. The servo cables leave through the shell's side openings, as before.
 
 ## What was checked in Fusion
 
@@ -100,4 +103,4 @@ The tray and the changed top shell are made to fit Oreo's housing (github.com/gr
 
 Changes to Oreo's top shell (2026-12-13, NotahumanSs): cut a 13.5 × 8 mm USB-C opening (2 mm corner radius) through the back wall, centred at y = -13.1 mm, z = 67.6 mm. 2026-12-15: added an XT30 socket: a sleeve 11 mm out from the outside of the back wall, socket 10.5 × 5.5 mm centred at y = +8 mm, z = 60.5 mm, with an 8 × 3.8 mm wire hole through the wall.
 
-Changes to Oreo's middle block (2026-12-15, NotahumanSs): added two dovetail rails on the deck, along both long edges (x = -47 to 42.6 mm, |y| = 24.2 to 27 mm, 1.6 mm tall, 45° lip on the inner side, closed at the front end), for the sliding electronics tray.
+Changes to Oreo's middle block (2026-12-15, NotahumanSs): added two dovetail rails on the deck, along both long edges (x = -47 to 42.6 mm, |y| = 24.2 to 27 mm, 1.6 mm tall, 45° lip on the inner side, closed at the front end), for the sliding electronics tray; cut a battery lead opening through the back wall (y = 14 to 24.6 mm, from the bottom edge up to z = 48 mm).

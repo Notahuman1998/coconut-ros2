@@ -5,7 +5,8 @@ Builds three parts (v3):
     (GY-521), PCA9685 and LM2596 buck converter. It slides in from the back
     along two dovetail rails and is stopped in front by the rails' end caps.
     With the top shell on, the shell's back wall locks it.
-  - middle_block_rails: Oreo's middle block with the two rails added on its deck.
+  - middle_block_rails: Oreo's middle block with the two rails added on its deck, and
+    an opening in its back wall for the battery's main and balance leads.
   - xiao_clamp: small screw-down clamp bar that holds the XIAO from above.
 
 Run it in Fusion 360 (Utilities > Add-Ins > Scripts > + > this file), or exec it
@@ -42,6 +43,13 @@ RAIL_TOP = DECK_Z + 1.6      # rail top: 0.4 below the tray floor top, so parts 
                              # overhang the tray edge slide over the rail
 RAIL_X = (-47.0, 41.0)       # rail length (clear of the shell's corner bosses); open at the back
 RAIL_CAP = 1.6               # closed front end of each rail: the tray's stop
+
+# Battery wire opening in the middle block's back wall (battery bay -> outside), for the
+# XT30 main lead and the balance lead. Open at the bottom: the bottom cover is its floor.
+# The wall's middle (y -16..16) holds the bottom cover's screw holes, so it sits to one side.
+BATT_HOLE_Y = (14.0, 24.6)   # left side (+Y); use (-24.6, -14.0) for the right side
+BATT_HOLE_TOP = 48.0         # top of the opening (the deck plate starts at ~50)
+BATT_WALL_X = (-55.1, -42.8) # back wall, outside to inside
 
 # ---------------------------------------------------------------- boards
 CLR = 0.25             # clearance around each board
@@ -295,6 +303,12 @@ def build_rails():
     return out
 
 
+def battery_hole():
+    """Cutter for the battery wire opening in the middle block's back wall."""
+    tmp, box, cyl = _tools()
+    return box(BATT_WALL_X[0] - 1, BATT_HOLE_Y[0], DECK_Z - 20, BATT_WALL_X[1] + 1, BATT_HOLE_Y[1], BATT_HOLE_TOP)
+
+
 def build_clamp():
     """Clamp bar for the XIAO, in its fitted position."""
     tmp, box, cyl = _tools()
@@ -358,6 +372,7 @@ def run(context=None):
             tmp = adsk.fusion.TemporaryBRepManager.get()
             m = tmp.copy(root.bRepBodies.item(i))
             tmp.booleanOperation(m, rails, adsk.fusion.BooleanTypes.UnionBooleanType)
+            tmp.booleanOperation(m, battery_hole(), adsk.fusion.BooleanTypes.DifferenceBooleanType)
             rails = m
             break
     _put(root, des, 'middle_block_rails', rails)
