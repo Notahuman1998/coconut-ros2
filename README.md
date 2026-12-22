@@ -6,15 +6,15 @@ A **ROS 2 Jazzy** package for [Coconut](https://github.com/Notahuman1998/coconut
 
 > **Credit:** Coconut is my build of the open-source [Sesame Robot](https://github.com/dorianborian/sesame-robot) by dorianborian, on the body of [Oreo](https://github.com/grim0000/oreo) by Sunil J (a Sesame remix whose housing fits all my electronics). The legs' geometry and printed parts come from the Sesame model in [lukehollis/sesame-ml](https://github.com/lukehollis/sesame-ml), which uses Sesame's printable STLs unchanged. The body parts are Oreo's, unchanged, in [`meshes/oreo/`](meshes/oreo/). The package started from Josh Newans' [`my_bot`](https://github.com/joshnewans/my_bot) template. Sesame, sesame-ml and `my_bot` are Apache-2.0, like this repo; Oreo's printed parts are CERN-OHL-S-2.0.
 
-## ✨ What can it do?
+## What can it do?
 
-- 🦴 **Model:** a URDF of Coconut made of its real 3D-printed parts (Sesame legs, Oreo body) and its 8 MG90S servos (simple shapes, each shaft on its joint), with the servos as joints, named like the firmware's channels (`R1 R2 L1 L2 R4 R3 L3 L4`)
-- 📡 **Follow:** the model moves with the real robot over Wi-Fi. **No firmware change**: it uses the robot's existing web API
-- 🎚️ **Drive:** RViz sliders move the real robot. The robot's own angle limits still protect the servos
-- 🧪 **No robot? No problem:** a fake robot answers the same web API and trots on its own
-- 🐳 **One container:** ROS 2 + RViz in a browser tab. Nothing to install except Docker
+- **Model:** a URDF of Coconut made of its real 3D-printed parts (Sesame legs, Oreo body) and its 8 MG90S servos (simple shapes, each shaft on its joint), with the servos as joints, named like the firmware's channels (`R1 R2 L1 L2 R4 R3 L3 L4`)
+- **Follow:** the model moves with the real robot over Wi-Fi. **No firmware change**: it uses the robot's existing web API
+- **Drive:** RViz sliders move the real robot. The robot's own angle limits still protect the servos
+- **Fake robot:** if you don't have a Coconut, a fake one answers the same web API and trots on its own
+- **One container:** ROS 2 + RViz in a browser tab. Nothing to install except Docker
 
-## 🚀 Quick start (no robot needed)
+## Quick start (no robot needed)
 
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and about 10 GB of free disk space.
 
@@ -44,7 +44,7 @@ Coconut appears in RViz and trots, moved by the fake robot. Press `Ctrl+C` to st
 | `make shell` | A terminal inside the container |
 | `make down` | Stop the container |
 
-## 🤖 With the real Coconut
+## With the real Coconut
 
 <p align="center"><img src="docs/media/rviz-real-wave.gif" width="360" alt="The RViz model waving its front-left foot, driven by the real robot"></p>
 
@@ -60,7 +60,7 @@ The easy way is to put the robot on **your normal Wi-Fi**, so your computer keep
 
 Or join `Coconut_Controller` with your computer and use `make robot` / `make drive` as they are (the robot is then `192.168.4.1`). Your computer has no internet while it's on that network.
 
-## 🔧 How it works
+## How it works
 
 ```
 Coconut (ESP32-S3)                       your computer: Docker, ROS 2 Jazzy
@@ -70,10 +70,10 @@ GET /api/studio/pose  ◀── ≤5 Hz ──  coconut_bridge ◀── /coconu
 
 - **`coconut_bridge`** (Python, rclpy) reads the robot's 8 servo angles over HTTP and publishes them as `sensor_msgs/JointState`. In drive mode it sends slider poses back, only when a slider moves and at most 5 times a second. Sliders left alone never fight the robot: a wave from its phone page still plays.
 - **How fast?** On home Wi-Fi each reply from the robot takes 0.1–0.4 s, so the model updates about **3–5 times a second** (measured), not the 10 the bridge asks for. The bridge waits for each answer. Pushing data from the robot instead is what micro-ROS (stage 2) is for.
-- **The trick that keeps the math simple:** each joint's zero is built into the URDF, so a joint's value is just the servo angle in radians. No sign flips, no per-leg offsets.
+- **Simple math:** each joint's zero is built into the URDF, so a joint's value is just the servo angle in radians, with no sign flips or per-leg offsets.
 - **The angle math** ([`joint_map.py`](coconut_ros2/joint_map.py)) and **the fake robot** ([`fake_robot.py`](coconut_ros2/fake_robot.py)) have no ROS imports, so their tests run anywhere with plain `pytest`.
 
-## 🗺️ What's in here
+## What's in here
 
 | Folder | What it holds |
 | :--- | :--- |
@@ -87,7 +87,7 @@ GET /api/studio/pose  ◀── ≤5 Hz ──  coconut_bridge ◀── /coconu
 | [`docker/`](docker/) | The container (ROS 2 Jazzy desktop in a browser) |
 | [`docs/design/`](docs/design/) | The design and the build plan |
 
-## ⚠️ Good to know
+## Good to know
 
 - **The angles are the ones the robot was told to go to, not measured.** Coconut's MG90S servos can't report their position.
 - **After 30 s idle the robot cuts servo power** and slumps, but it still reports its last angles. So RViz keeps showing it standing.
@@ -96,7 +96,7 @@ GET /api/studio/pose  ◀── ≤5 Hz ──  coconut_bridge ◀── /coconu
 - **In drive mode, don't press `Randomize`** in the slider window: it sends a random pose to the real robot. `Center` is safe: it puts the sliders back to the stand pose.
 - **The browser desktop opens only on this computer** (`127.0.0.1`). The image fills in its VNC password by itself, so don't publish port 6080 to a network.
 
-## 🧪 Tests
+## Tests
 
 ```bash
 make test
@@ -104,13 +104,13 @@ make test
 
 That runs every test in the container (`colcon test` runs the same suite). Without Docker, `python3 -m pytest test/` runs the ones that need no ROS (Python 3.9 or newer). The model tests also run forward kinematics: in the stand pose, all four feet must sit at the same height in the four corners, and each joint must move its foot the right way. Each printed part must also sit on its own joints, so a mirrored part fails a test, and the hips must sit where Oreo's middle block holds their servos (82 × 76 mm apart). Each servo body must sit in the part that holds it, with its shaft on its joint's axis in every pose.
 
-## 🛣️ Next
+## Next
 
 - **micro-ROS on the ESP32-S3**, so the robot speaks ROS 2 itself
 - The robot's IMU (tilt) as a ROS topic
 
-📓 How it got built, day by day (what broke, what I learned): [LOG.md](LOG.md)
+How it got built, day by day (what broke, what I learned): [LOG.md](LOG.md)
 
-## 📄 License
+## License
 
 Apache-2.0, see [LICENSE.md](LICENSE.md). Except Oreo's printed parts in [`meshes/oreo/`](meshes/oreo/): CERN-OHL-S-2.0, see [meshes/oreo/README.md](meshes/oreo/README.md).
